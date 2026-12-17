@@ -12,7 +12,16 @@ const ACCESS_CODE = process.env.ACCESS_CODE || '';
 
 const app = express();
 app.disable('x-powered-by');
-app.use(express.static(path.join(__dirname, 'public')));
+const fs = require('fs');
+const publicDir = path.join(__dirname, 'public');
+app.use(express.static(publicDir));
+// Works whether index.html sits in a "public" folder or right next to this file.
+const rootIndex = path.join(__dirname, 'index.html');
+app.get('/', (req, res, next) => {
+  if (fs.existsSync(path.join(publicDir, 'index.html'))) return next();
+  if (fs.existsSync(rootIndex)) return res.sendFile(rootIndex);
+  next();
+});
 
 /* ---------- quota counter (YouTube resets at midnight Pacific time) ---------- */
 const pacificDay = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
