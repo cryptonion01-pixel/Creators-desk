@@ -51,7 +51,7 @@ a{color:var(--accent-text)}
 .userchip span{max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* nav */
-.nav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(5,1fr);background:var(--panel);border-top:1px solid var(--line);
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(6,1fr);background:var(--panel);border-top:1px solid var(--line);
   padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}
 .nav button{background:none;border:0;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:3px;font:600 11px var(--body);padding:7px 0;cursor:pointer;min-height:48px}
 .nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -200,6 +200,20 @@ details.card summary{cursor:pointer;font-weight:600}
 .rv img{width:44px;height:44px;border-radius:50%;object-fit:cover;background:var(--panel2)}
 .rv b{display:block}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.kw{display:grid;grid-template-columns:1fr auto;gap:3px 12px;align-items:baseline;width:100%;padding:11px 0;margin:0;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;color:var(--fg);text-align:left;font:inherit;cursor:pointer}
+.kw:last-child{border-bottom:0}.kw:hover .t{color:var(--accent-text)}
+.kw .t{font-weight:600;min-width:0;overflow-wrap:anywhere}.kw .v{font:700 .95rem var(--display);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.kw .kb{grid-column:1/-1;height:6px;background:var(--panel2);border-radius:99px;overflow:hidden}.kw .kb i{display:block;height:100%;background:var(--accent);border-radius:99px}
+.kw .m{grid-column:1/-1;color:var(--muted);font-size:.84rem}
+.tag.pos{color:var(--pos)}.tag.warn{color:var(--warn)}
+.spd{font-variant-numeric:tabular-nums;font-weight:600}
+.thsc{display:inline-block;margin-left:8px;font:700 12px var(--body);padding:2px 9px;border-radius:99px;background:var(--panel2);border:1px solid var(--line);vertical-align:middle}
+.lnote{color:var(--muted);font-size:.85rem;margin:10px 0 0}
+.vid a.vl{color:inherit;text-decoration:none}.vid a.vl:hover{color:var(--accent-text);text-decoration:underline}
+.ru{margin-top:10px;padding:10px 12px;background:var(--panel2);border-radius:9px}.ru .vrow{padding:8px 0}
+.seo .score .big{font-size:2.6rem}
+.gapbox{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 </style></head>
 <body>
 
@@ -237,6 +251,7 @@ details.card summary{cursor:pointer;font-weight:600}
 <nav class="nav" aria-label="Sections">
   <button type="button" data-tab="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</button>
   <button type="button" data-tab="research"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Research</button>
+  <button type="button" data-tab="trending"><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>Trending</button>
   <button type="button" data-tab="create"><svg viewBox="0 0 24 24"><path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z"/></svg>Create</button>
   <button type="button" data-tab="manage"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9.5v5l4.5-2.5z"/></svg>Manage</button>
   <button type="button" data-tab="rivals"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.4c2.2.7 3.5 2.6 3.5 5.6"/></svg>Rivals</button>
@@ -265,6 +280,7 @@ details.card summary{cursor:pointer;font-weight:600}
   </section>
   <section id="anBox" class="view" hidden>
     <div class="stats" id="anStats"></div>
+    <section class="card" id="coachCard"><p class="eyebrow">Channel coach</p><ul class="checks" id="coach"></ul><p class="lnote">Plain-English reading of your last 28 days. These are rules of thumb, not promises.</p></section>
     <section class="card">
       <div class="row" style="align-items:center;margin-bottom:12px"><p class="eyebrow" style="margin:0;flex:1" id="anTitle">Last 90 days</p>
         <div class="seg" style="width:220px"><button type="button" data-an="views" aria-pressed="true">Views</button><button type="button" data-an="subs" aria-pressed="false">Subscribers</button></div></div>
@@ -311,7 +327,7 @@ details.card summary{cursor:pointer;font-weight:600}
     </section>
     <section class="card"><p class="eyebrow">What people search for</p><div class="chips" id="ksug"></div><p class="count" style="margin-top:12px">Tap a phrase to research it.</p></section>
   </div>
-  <section class="card" id="ktop" hidden><p class="eyebrow">Top 10 videos for this keyword</p><div id="ktlist"></div></section>
+  <section class="card" id="ktop" hidden><p class="eyebrow">Top 10 videos for this keyword</p><div id="ktlist"></div><div class="row" style="margin-top:12px;align-items:center"><button class="btn ghost small" id="kthsc" type="button">Score these thumbnails</button><span class="msg" id="kthmsg" style="margin:0"></span></div><p class="lnote" id="kthsum"></p></section>
   <div class="grid2">
     <section class="card"><p class="eyebrow">Phrase ideas</p><div class="chips" id="kchips"></div><p class="count" style="margin-top:12px">After research this holds tags used by top videos and live suggestions.</p></section>
     <section class="card">
@@ -322,15 +338,71 @@ details.card summary{cursor:pointer;font-weight:600}
   </div>
 </main>
 
+<!-- TRENDING -->
+<main class="view" id="v-trending" hidden>
+  <section class="card">
+    <h2 class="h2">Trending</h2>
+    <p class="lead">See what is taking off right now, how many views it gains every hour, and what is hot in your own niche.</p>
+    <div class="seg" role="group" aria-label="Trending view" style="margin-top:14px"><button type="button" data-tseg="all" aria-pressed="true">Everything</button><button type="button" data-tseg="niche" aria-pressed="false">My niche</button></div>
+  </section>
+  <section class="view" id="t-all">
+    <section class="card">
+      <div class="fld"><div><label for="trg">Country</label><select id="trg"></select></div><div><label for="tcat">Category</label><select id="tcat"></select></div></div>
+      <div class="row" style="margin-top:12px;align-items:center"><button class="btn" id="tgo" type="button">Show trending</button><span class="count">Uses 1 of your daily YouTube units. Saved for 30 minutes.</span></div>
+      <p class="msg" id="tmsg"></p>
+    </section>
+    <div id="tout" class="view" hidden>
+      <div class="stats" id="tstats"></div>
+      <div class="grid2">
+        <section class="card"><p class="eyebrow">Trending keywords by speed</p><div id="tkw"></div><p class="lnote">Tap a keyword to research it. Speed is views per hour since upload, added up across the videos that use it.</p></section>
+        <section class="card"><p class="eyebrow">What is working right now</p><ul class="checks" id="tpat"></ul><div class="chips" id="tcats" style="margin-top:14px"></div></section>
+      </div>
+      <section class="card"><p class="eyebrow">Rising fastest</p><div id="trise"></div></section>
+    </div>
+  </section>
+  <section class="view" id="t-niche" hidden>
+    <section class="card">
+      <form id="tnf">
+        <label for="tnq">Your niche keywords (leave empty to use your own videos)</label>
+        <input type="text" id="tnq" placeholder="for example: budget travel, backpacking" autocomplete="off">
+        <div class="fld" style="margin-top:12px"><div><label for="tnd">Look at videos from</label><select id="tnd"><option value="7">The last 7 days</option><option value="30">The last 30 days</option></select></div><div><label for="tnr">Country</label><select id="tnr"></select></div></div>
+        <div class="row" style="margin-top:12px;align-items:center"><button class="btn" id="tngo" type="submit">Find what is hot</button><span class="count">About 100 units for each phrase. Saved for 3 hours.</span></div>
+      </form>
+      <p class="msg" id="tnmsg"></p>
+    </section>
+    <div id="tnout" class="view" hidden>
+      <div class="stats" id="tnstats"></div>
+      <div class="grid2">
+        <section class="card"><p class="eyebrow">Trending keywords in your niche</p><div id="tnkw"></div><p class="lnote">Tap a keyword to research it.</p></section>
+        <section class="card"><p class="eyebrow">Best time to post here</p><div id="tntime"></div></section>
+      </div>
+      <section class="card"><p class="eyebrow">Hidden gems</p><p class="lead" style="margin-bottom:10px">Small channels whose new video already beat their subscriber count. These topics work even without a big audience.</p><div id="tngem"></div></section>
+      <section class="card"><p class="eyebrow">Rising fastest in your niche</p><div id="tnrise"></div></section>
+    </div>
+  </section>
+</main>
+
 <!-- CREATE -->
 <main class="view" id="v-create" hidden>
   <div class="seg" role="group" aria-label="Create tools">
     <button type="button" data-seg="titles" aria-pressed="true">Titles</button>
     <button type="button" data-seg="thumb" aria-pressed="false">Thumbnails</button>
     <button type="button" data-seg="ideas" aria-pressed="false">Ideas</button>
+    <button type="button" data-seg="remix" aria-pressed="false">Remix</button>
   </div>
 
   <section class="view" id="s-titles">
+    <div class="card" id="aiCard">
+      <p class="eyebrow">Write titles</p>
+      <h2 class="h2">Say what the video is about</h2>
+      <p class="lead">Describe it in your own words. Creator Desk writes titles that fit that video, with different wording and sentence shapes each time. It also looks at what ranks for your keyword and how you usually write.</p>
+      <label for="aiq" style="margin-top:14px">What is the video about?</label>
+      <textarea id="aiq" rows="3" maxlength="400" placeholder="for example: I tried living on $10 a day in Lisbon and nearly ran out of money on day four"></textarea>
+      <div class="row" style="margin-top:12px;align-items:center"><button class="btn" id="aigo" type="button">Write titles</button><button class="btn ghost" id="aimore" type="button" hidden>Write more</button></div>
+      <p class="msg" id="aimsg"></p>
+      <p class="lnote needai" id="aisetup" hidden>Not switched on yet. It needs a free Google AI key. The README explains it in about three minutes. Until then, the Title lab below still scores your own titles.</p>
+      <div id="ailist" style="margin-top:10px"></div>
+    </div>
     <div class="card">
       <h2 class="h2">Title lab</h2>
       <p class="lead">Study what wins for your topic, then shape your own title against it. Every tip comes from real videos in your niche.</p>
@@ -352,11 +424,17 @@ details.card summary{cursor:pointer;font-weight:600}
         <div class="grow"><label for="tk">Main keyword</label><input type="text" id="tk" placeholder="optional" autocomplete="off"></div>
       </div>
       <div class="row" style="margin-top:12px" id="tfix"></div>
+      <div class="row" style="margin-top:12px;align-items:center"><button class="btn" id="jgo" type="button">Judge this title</button><span class="count">An AI reads your actual words, not a checklist.</span></div>
+      <p class="msg" id="jmsg"></p>
+      <p class="lnote needai" hidden>Needs the free AI key. The README explains it.</p>
+      <div id="jout"></div>
     </section>
     <div class="grid2">
       <section class="card">
+        <p class="eyebrow">Basic checks</p>
         <div class="score"><div class="big" id="sc">0</div><div style="flex:1"><div class="bar"><i id="scb" style="width:0"></i></div><p class="count" id="scl" style="margin-top:6px"></p></div></div>
         <ul class="checks" id="chk"></ul>
+        <p class="lnote">These checks are mechanical: length, keyword position and wording. They do not know what your video is about. Use Judge for a real read.</p>
       </section>
       <section class="card">
         <p class="eyebrow">How it looks in search</p>
@@ -448,10 +526,40 @@ details.card summary{cursor:pointer;font-weight:600}
         <div><label class="drop" for="fa" id="da">Thumbnail A</label><input class="vh" type="file" id="fa" accept="image/png,image/jpeg,image/gif,image/webp"></div>
         <div><label class="drop" for="fb" id="db">Thumbnail B (optional)</label><input class="vh" type="file" id="fb" accept="image/png,image/jpeg,image/gif,image/webp"></div>
       </div>
+      <div style="margin-top:16px">
+        <label for="tlink">Or score any YouTube video's thumbnail, yours or a rival's</label>
+        <div class="row"><div class="grow"><input type="text" id="tlink" placeholder="Paste a video link or ID" autocomplete="off"></div><button class="btn ghost small" id="tla" type="button">Score as A</button><button class="btn ghost small" id="tlb" type="button">Score as B</button></div>
+        <p class="msg" id="tlmsg"></p>
+      </div>
     </details>
     <div class="card verdict" id="tverd" hidden></div>
     <div class="card" id="tfeedcard" hidden><p class="eyebrow">As viewers see it in a feed</p><div class="feed" id="tfeed"></div></div>
     <div class="grid2" id="tres"></div>
+    <section class="card" id="trCard">
+      <p class="eyebrow">Honest read</p>
+      <p class="lead">An AI looks at the actual picture and says what a viewer sees in the first second, what works and what to change. It reads the image itself, not a checklist.</p>
+      <div class="fld" style="margin-top:12px"><div><label for="trsrc">Which thumbnail</label><select id="trsrc"><option value="designer">My designer thumbnail</option><option value="a">Thumbnail A</option><option value="b">Thumbnail B</option></select></div><div><label for="trti">Title it goes with</label><input type="text" id="trti" autocomplete="off" placeholder="uses your draft title if empty"></div></div>
+      <div class="row" style="margin-top:12px;align-items:center"><button class="btn" id="trgo" type="button">Read this thumbnail</button></div>
+      <p class="msg" id="trmsg"></p>
+      <p class="lnote needai" hidden>Needs the free AI key. The README explains it.</p>
+      <div id="trout"></div>
+    </section>
+  </section>
+
+  <section class="view" id="s-remix" hidden>
+    <div class="card">
+      <h2 class="h2">Remix a winner</h2>
+      <p class="lead">Pick a video that worked, in your niche or any other. Creator Desk explains why it worked and writes your own version: titles, a script and a thumbnail plan. It keeps the proven idea and structure and changes the words, examples and look, so the result is yours and not a copy.</p>
+      <div style="margin-top:14px"><label for="rmlink">Video link or ID</label><input type="text" id="rmlink" placeholder="Paste a link, or tap Remix on any video in Trending, Research or Rivals" autocomplete="off"></div>
+      <label for="rmangle" style="margin-top:12px">Your angle or notes (optional)</label>
+      <textarea id="rmangle" rows="2" maxlength="400" placeholder="What you know, what you will show, who it is for"></textarea>
+      <div class="fld" style="margin-top:12px"><div><label for="rmclose">How close to the original</label><select id="rmclose"><option value="close">Close, but clearly mine</option><option value="balanced">Balanced</option><option value="far">Only the core idea</option></select></div></div>
+      <div class="row" style="margin-top:12px;align-items:center"><button class="btn" id="rmgo" type="button">Remix it</button><span class="count">Uses 1 YouTube unit and 1 AI request.</span></div>
+      <p class="msg" id="rmmsg"></p>
+      <p class="lnote needai" hidden>Needs the free AI key. The README explains it.</p>
+      <p class="lnote">It cannot hear the video. It works from the title, description, chapters, tags, length, numbers and thumbnail.</p>
+    </div>
+    <div id="rmout" hidden></div>
   </section>
 
   <section class="view" id="s-ideas" hidden>
@@ -463,6 +571,7 @@ details.card summary{cursor:pointer;font-weight:600}
         <button class="btn" type="submit" id="igo">Get ideas</button>
       </form>
       <p class="msg" id="imsg"></p>
+      <p class="lnote">Want fresh wording instead of a pattern? <button class="chip" id="ideatowrite" type="button">Open the title writer</button></p>
     </div>
     <div class="card" id="icard" hidden><div id="ilist"></div></div>
   </section>
@@ -495,13 +604,17 @@ details.card summary{cursor:pointer;font-weight:600}
             <img class="thprev" id="vth" alt="Current thumbnail">
             <div class="row" style="margin-top:12px"><label class="btn ghost small" for="vthf" style="margin:0;display:inline-flex;align-items:center">Choose image</label><input class="vh" type="file" id="vthf" accept="image/png,image/jpeg,image/gif"><button class="btn small" id="vthup" type="button" disabled>Upload thumbnail</button><button class="btn ghost small" id="vdesign" type="button">Design one</button></div>
             <p class="msg" id="vthmsg"></p>
+            <button class="btn ghost small" id="vthsc" type="button" style="margin-top:6px">Score this thumbnail</button>
+            <div id="vthscres" style="margin-top:10px"></div>
           </div>
         </div>
+      <div class="seo" id="vseo" style="margin-top:20px;padding-top:18px;border-top:1px solid var(--line)"></div>
       </section>
       <section class="card"><div id="vlist"></div><p class="msg" id="vlmsg"></p><button class="btn ghost" id="vmore" type="button" hidden style="margin-top:8px">Load more</button></section>
     </section>
     <section class="view" id="m-comments" hidden>
       <section class="card"><p class="eyebrow">Latest comments on your channel</p><div id="clist"></div><p class="msg" id="clmsg"></p><button class="btn ghost" id="cmore" type="button" hidden style="margin-top:8px">Load more</button></section>
+      <section class="card" id="cideas" hidden><p class="eyebrow">Your audience is asking</p><p class="lead" style="margin-bottom:10px">Questions from your comments are proven video ideas.</p><div id="cideal"></div></section>
     </section>
   </section>
 </main>
@@ -548,7 +661,7 @@ const ageText=d=>d<14?d+' days':d<60?Math.round(d/7)+' weeks':d<700?Math.round(d
 const subsText=n=>n==null?'Hidden':fmt(n);
 const setMsg=(sel,t,bad)=>$$(sel).forEach(el=>{el.textContent=t;el.style.color=bad?'var(--neg)':''});
 const STOPF=new Set('a an the and or but of to in on at for with from by is are was were be been it its this that these those i you he she we they my your our their me us them how what why when where who which do does did not no yes can will would should could just so very more most less than then there here about into out up down over under again also as if all any each own same too s t don re ve ll d m'.split(' '));
-const TABS=['home','research','create','manage','rivals'],SEGS=['titles','thumb','ideas'];
+const TABS=['home','research','trending','create','manage','rivals'],SEGS=['titles','thumb','ideas','remix'];
 let MODE='open',ME={signedIn:false},HEALTH=null,mine=null,AN=null,appReady=false;
 
 /* ---------------- theme ---------------- */
@@ -578,6 +691,7 @@ async function refreshStatus(){
   const s=$('#status'),t=$('#stxt');
   try{
     HEALTH=await (await fetch('/api/health')).json();
+    $$('.needai').forEach(e=>{e.hidden=!!HEALTH.aiConfigured});
     if(!HEALTH.keyConfigured){s.className='pill off';t.textContent='Live data off';s.title='Add your YouTube API key on the server (see README).'}
     else{s.className='pill ok';t.textContent=fmt(HEALTH.quotaUsed)+' / '+fmt(HEALTH.quotaLimit)+' units today';s.title='Daily YouTube allowance used'}
     return HEALTH;
@@ -651,6 +765,7 @@ function onTab(name){
     if(signedIn()&&!vState.loaded)loadVideos(false);
   }
   if(name==='rivals'&&!autoRivalsDone&&signedIn()){autoRivalsDone=true;findRivals()}
+  if(name==='trending'&&!tState.loaded)loadTrending();
 }
 function enterApp(){
   $('#gate').hidden=true;$('#app').hidden=false;appReady=true;
@@ -827,13 +942,13 @@ function renderKeyword(q,s,k){
   $('#kres').hidden=false;
   if(k&&k.summary){const m=k.summary;
     $('#kopp').innerHTML=`<div class="score"><div class="big">${m.score}</div><div style="flex:1"><div class="bar"><i style="width:${m.score}%"></i></div><p class="count" style="margin-top:6px">${esc(m.label)}</p></div></div>
-    <div class="stats"><div class="stat"><span>Average views</span><b>${fmt(m.avgViews)}</b></div><div class="stat"><span>Median views</span><b>${fmt(m.medianViews)}</b></div><div class="stat"><span>Beat own size</span><b>${m.beatChannel} of ${m.total}</b></div><div class="stat"><span>Under 10K subs</span><b>${m.smallChannels} of ${m.total}</b></div></div>`}
+    <div class="stats"><div class="stat"><span>Average views</span><b>${fmt(m.avgViews)}</b></div><div class="stat"><span>Median views</span><b>${fmt(m.medianViews)}</b></div><div class="stat"><span>Beat own size</span><b>${m.beatChannel} of ${m.total}</b></div><div class="stat"><span>Under 10K subs</span><b>${m.smallChannels} of ${m.total}</b></div>${m.viewsPerHour!=null?`<div class="stat"><span>Views per hour</span><b>${fmt(m.viewsPerHour)}</b><em>${perMin(m.viewsPerHour)} a minute, top 10 added up</em></div><div class="stat"><span>Typical video speed</span><b>${fmt(m.medianViewsPerHour)}/hr</b><em>half the top videos are faster</em></div>`:''}</div>`}
   else if(k&&k.error)$('#kopp').innerHTML=`<p class="empty">${esc(k.error)}</p>`;
   else $('#kopp').innerHTML='<p class="empty">No videos found for this keyword.</p>';
   $('#ksug').innerHTML=sug.length?sug.slice(0,24).map(x=>`<button type="button" class="chip" data-q="${esc(x)}">${esc(x)}</button>`).join(''):'<span class="empty">No suggestions came back.</span>';
   const res=(k&&k.results)||[];
-  $('#ktop').hidden=!res.length;
-  $('#ktlist').innerHTML=res.map(r=>`<div class="vrow"><a href="https://www.youtube.com/watch?v=${esc(r.id)}" target="_blank" rel="noopener noreferrer">${esc(r.title)}</a>${r.beatChannel?'<span class="tag">Beat own size</span>':''}<div class="meta">${esc(r.channel)} · ${subsText(r.subs)} subs · ${fmt(r.views)} views · ${ageText(r.ageDays)}</div></div>`).join('');
+  $('#ktop').hidden=!res.length;$('#kthsum').textContent='';setMsg('#kthmsg','');$('#kthsc').disabled=false;
+  $('#ktlist').innerHTML=res.map(r=>`<div class="vrow" data-vid="${esc(r.id)}"><a href="https://www.youtube.com/watch?v=${esc(r.id)}" target="_blank" rel="noopener noreferrer">${esc(r.title)}</a>${r.beatChannel?'<span class="tag">Beat own size</span>':''}<div class="meta">${esc(r.channel)} · ${subsText(r.subs)} subs · ${fmt(r.views)} views · ${ageText(r.ageDays)}${r.vph!=null?' · '+fmt(r.vph)+' views/hour':''}<span class="thsc" hidden></span></div><button class="btn ghost small" type="button" data-remix="${esc(r.id)}" style="margin-top:8px">Remix</button></div>`).join('');
 }
 $('#ksug').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('#kt').value=b.dataset.q;$('#kf').requestSubmit()});
 $('#kuse').addEventListener('click',()=>{$('#tlq').value=lastKeyword;renderNiche(lastKeyword,lastResearch.k,(lastResearch.s&&lastResearch.s.suggestions)||[]);$('#tk').value=lastKeyword;renderTitle();seg('titles');location.hash='create'});
@@ -876,20 +991,29 @@ $('#ilist').addEventListener('click',e=>{const b=e.target.closest('button');if(!
   $('#ti').value=JSON.parse($('#ilist').dataset.ideas)[Number(b.dataset.i)];$('#tk').value=$('#ilist').dataset.kw||'';renderTitle();seg('titles')});
 
 /* ---------------- thumbnail check (uploaded files) ---------------- */
-function analyzeSource(src,w,h,bytes){
+function analyzeSource(src,w,h,bytes,opts){opts=opts||{};
   const cv=document.createElement('canvas');cv.width=160;cv.height=90;const cx=cv.getContext('2d');cx.drawImage(src,0,0,160,90);
   const d=cx.getImageData(0,0,160,90).data;let sum=0,sum2=0,sat=0,n=0;
   for(let i=0;i<d.length;i+=4){const r=d[i],g=d[i+1],b=d[i+2],l=(0.2126*r+0.7152*g+0.0722*b)/255;sum+=l;sum2+=l*l;const mx=Math.max(r,g,b),mn=Math.min(r,g,b);sat+=mx?(mx-mn)/mx:0;n++}
   const mean=sum/n,sd=Math.sqrt(Math.max(0,sum2/n-mean*mean)),sa=sat/n,ratio=w/h,mb=bytes/1048576,rows=[];
   const add=(ok,label,note)=>rows.push({ok,label,note});
-  add(Math.abs(ratio-16/9)<0.02?1:0,'Shape is 16:9',w+' × '+h+' pixels. Best is 1280 × 720.');
-  add(w>=1280&&h>=720?1:w>=640?2:0,w>=1280&&h>=720?'Resolution is sharp':'Resolution is low','YouTube recommends at least 1280 × 720.');
-  add(mb<=2?1:0,'File size '+(mb<=2?'is under the limit':'is too big'),mb.toFixed(2)+' MB. YouTube allows 2 MB.');
+  if(!opts.external)add(Math.abs(ratio-16/9)<0.02?1:0,'Shape is 16:9',w+' × '+h+' pixels. Best is 1280 × 720.');
+  if(!opts.external)add(w>=1280&&h>=720?1:w>=640?2:0,w>=1280&&h>=720?'Resolution is sharp':'Resolution is low','YouTube recommends at least 1280 × 720.');
+  if(!opts.external)add(mb<=2?1:0,'File size '+(mb<=2?'is under the limit':'is too big'),mb.toFixed(2)+' MB. YouTube allows 2 MB.');
   add(mean>=0.25&&mean<=0.75?1:2,mean<0.25?'Image is very dark':mean>0.75?'Image is very bright':'Brightness is balanced','Average brightness '+Math.round(mean*100)+'%.');
   add(sd>=0.18?1:0,sd>=0.18?'Contrast is strong':'Contrast is weak','Brightness spread '+Math.round(sd*100)+'. Higher reads better at small sizes.');
   add(sa>=0.25?1:2,sa>=0.25?'Colors are vivid':'Colors are muted','Average saturation '+Math.round(sa*100)+'%.');
+  const L=new Float32Array(14400),S=new Float32Array(14400);
+  for(let i=0,q=0;i<d.length;i+=4,q++){const r=d[i],g=d[i+1],b=d[i+2];L[q]=(0.2126*r+0.7152*g+0.0722*b)/255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b);S[q]=mx?(mx-mn)/mx:0}
+  let edge=0,ec=0;for(let y=0;y<89;y++)for(let x=0;x<159;x++){const q=y*160+x;edge+=Math.abs(L[q]-L[q+1])+Math.abs(L[q]-L[q+160]);ec+=2}
+  edge/=ec;
+  let cl=0,cs=0,cn=0,ol=0,os=0,on=0;
+  for(let y=0;y<90;y++)for(let x=0;x<160;x++){const q=y*160+x;if(x>=40&&x<120&&y>=18&&y<72){cl+=L[q];cs+=S[q];cn++}else{ol+=L[q];os+=S[q];on++}}
+  const fo=Math.max(Math.abs(cl/cn-ol/on),Math.abs(cs/cn-os/on));
+  add(fo>=0.08?1:2,fo>=0.08?'Clear focal point':'Subject blends into the background','The center differs from the edges by '+Math.round(fo*100)+' points. A subject that stands out is read faster.');
+  add(edge<=0.09?1:edge<=0.14?2:0,edge<=0.09?'Clean, simple image':edge<=0.14?'Fairly busy image':'Very busy image','Detail level '+Math.round(edge*100)+'. Fewer, bigger shapes read better on a phone.');
   const score=Math.round(rows.reduce((a,r)=>a+(r.ok===1?1:r.ok===2?.5:0),0)/rows.length*100);
-  return{rows,score,mean,sd,sat:sa};
+  return{rows,score,mean,sd,sat:sa,edge,focal:fo};
 }
 const okRows=rows=>rows.map(r=>`<li><span class="mk ${r.ok===1?'ok':r.ok===0?'no':'mid'}">${r.ok===1?'✓':r.ok===0?'✕':'!'}</span><span>${esc(r.label)}<small>${esc(r.note)}</small></span></li>`).join('');
 const thumbs={a:null,b:null};
@@ -1109,7 +1233,7 @@ async function loadHome(){
   setMsg('.homemsg','Loading your channel…');
   const [c,a]=await Promise.allSettled([api('/api/my/channel'),ME.analytics===false?Promise.reject(new Error('Analytics permission was not granted. Sign out, sign in again and tick every box.')):api('/api/my/analytics?days=90')]);
   if(c.status==='fulfilled'){renderHome(c.value);setMsg('.homemsg','')}else setMsg('.homemsg',c.reason.message,true);
-  if(a.status==='fulfilled'){AN=a.value;renderAnalytics(AN);$('#anErr').hidden=true}
+  if(a.status==='fulfilled'){AN=a.value;renderAnalytics(AN);renderCoach();$('#anErr').hidden=true}
   else{$('#anBox').hidden=true;$('#anErr').hidden=false;$('#anErrText').textContent=a.reason.message}
 }
 const TRAFFIC={ADVERTISING:'Ads',ANNOTATION:'Annotations',CAMPAIGN_CARD:'Campaign cards',END_SCREEN:'End screens',EXT_URL:'Other websites',HASHTAGS:'Hashtags',LIVE_REDIRECT:'Live redirects',NOTIFICATION:'Notifications',NO_LINK_EMBEDDED:'Embedded players',NO_LINK_OTHER:'Direct or unknown',PLAYLIST:'Playlists',PROMOTED:'Promoted',RELATED_VIDEO:'Suggested videos',SHORTS:'Shorts feed',SOUND_PAGE:'Sound pages',SUBSCRIBER:'Subscriptions feed',YT_CHANNEL:'Channel pages',YT_OTHER_PAGE:'Other YouTube pages',YT_PLAYLIST_PAGE:'Playlist pages',YT_SEARCH:'YouTube search'};
@@ -1175,12 +1299,13 @@ function editorCounts(){
   $('#vdc').textContent=$('#vd').value.length+' / 5,000';
   const tl=tagsOf($('#vg').value).join(',').length;$('#vgc').textContent=tl+' / 500';$('#vgc').classList.toggle('full',tl>450);
 }
-['#vt','#vd','#vg'].forEach(s=>$(s).addEventListener('input',editorCounts));
+let seoT=0;
+['#vt','#vd','#vg'].forEach(s=>$(s).addEventListener('input',()=>{editorCounts();clearTimeout(seoT);seoT=setTimeout(renderSeo,250)}));
 function openEditor(id){
   const v=vState.list.find(x=>x.id===id);if(!v)return;
   vState.cur=v;vState.thumbData=null;
   $('#ved').hidden=false;$('#vt').value=v.title;$('#vd').value=v.description;$('#vg').value=v.tags.join(', ');
-  $('#vth').src=safeUrl(v.thumb);$('#vthup').disabled=true;$('#vthf').value='';setMsg('#vmsg','');setMsg('#vthmsg','');editorCounts();
+  $('#vth').src=safeUrl(v.thumb);$('#vthup').disabled=true;$('#vthf').value='';setMsg('#vmsg','');setMsg('#vthmsg','');$('#vthscres').innerHTML='';editorCounts();renderSeo();
   $('#ved').scrollIntoView({behavior:'smooth',block:'start'});
 }
 $('#vclose').addEventListener('click',()=>{$('#ved').hidden=true;vState.cur=null});
@@ -1226,6 +1351,7 @@ function renderComments(){
     const vt=(vState.list.find(v=>v.id===c.videoId)||{}).title;
     return `<div class="cm" data-id="${esc(c.id)}"><b>${esc(c.author)}</b>${c.mine?'<span class="tag plain">You</span>':''}<div class="meta">${c.publishedAt?fdate(c.publishedAt):''} · ${fmt(c.likes)} likes · ${fmt(c.replies)} replies${c.videoId?` · <a href="https://www.youtube.com/watch?v=${esc(c.videoId)}" target="_blank" rel="noopener noreferrer">${esc(vt||'video')}</a>`:''}</div><p>${esc(c.text)}</p>${c.canReply&&!c.mine?`<button class="btn ghost small" type="button" data-reply="${esc(c.id)}" style="margin-top:8px">Reply</button>`:''}<div class="rbox" hidden><textarea aria-label="Your reply" placeholder="Write a public reply"></textarea><button class="btn small" type="button" data-send="${esc(c.id)}" style="margin-top:8px">Post public reply</button><p class="msg"></p></div></div>`}).join('');
   $('#cmore').hidden=!cState.next;
+  if(typeof renderCIdeas==='function')renderCIdeas();
 }
 $('#cmore').addEventListener('click',()=>loadComments(true));
 $('#clist').addEventListener('click',async e=>{
@@ -1252,7 +1378,7 @@ function renderCo(){
   $('#corefresh').hidden=!co.length;$('#colistcard').hidden=!rows.length;
   const mx=Math.max(1,...rows.map(r=>r.r));
   $('#cob').innerHTML=rows.length?rows.map(r=>`<div class="hb${r.you?' you':''}"><span title="${esc(r.name)}">${esc(r.name)}${r.you?'<span class="tag">You</span>':''}</span><span class="tr"><i style="width:${(r.r/mx*100).toFixed(1)}%"></i></span><b>${r.r.toFixed(1)}%</b></div>`).join(''):'<p class="empty">Track a rival below to compare. Your own channel appears here once it is loaded.</p>';
-  $('#cot').innerHTML=rows.map(r=>`<div class="vrow"><b>${esc(r.name)}</b>${r.you?'<span class="tag">You</span>':''}<div class="meta">${fmt(r.subs)} subs · ${fmt(r.avg)} avg views · ${r.wk} uploads a week · score ${r.r.toFixed(1)}%</div>${r.you?'':`<button class="btn ghost small" style="margin-top:8px" data-del="${r.i}" type="button" aria-label="Remove ${esc(r.name)}">Remove</button>`}</div>`).join('');
+  $('#cot').innerHTML=rows.map(r=>`<div class="vrow"><b>${esc(r.name)}</b>${r.you?'<span class="tag">You</span>':''}<div class="meta">${fmt(r.subs)} subs · ${fmt(r.avg)} avg views · ${r.wk} uploads a week · score ${r.r.toFixed(1)}%</div>${r.you?'':`<div class="row" style="margin-top:8px"><button class="btn ghost small" data-open="${esc(r.id)}" type="button">Recent uploads</button><button class="btn ghost small" data-del="${r.i}" type="button" aria-label="Remove ${esc(r.name)}">Remove</button></div><div class="ru" hidden></div>`}</div>`).join('');
   store.set('co',co);
 }
 function upsertCo(d){
@@ -1295,6 +1421,379 @@ $('#corefresh').addEventListener('click',async()=>{
 });
 $('#cot').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;co.splice(Number(b.dataset.del),1);renderCo()});
 renderCo();
+
+/* ================= trending, speed, thumbnail scoring, coach, SEO ================= */
+const perMin=v=>{const m=v/60;return m>=10?fmt(m):m.toFixed(1)};
+const spd=v=>`<span class="spd">${fmt(v)}/hour</span> <span class="count">(${perMin(v)}/min)</span>`;
+const agoH=h=>h<48?Math.round(h)+' hours':Math.round(h/24)+' days';
+const med=a=>{if(!a.length)return 0;const s=[...a].sort((x,y)=>x-y),n=s.length;return n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2};
+const ytId=s=>{s=String(s||'').trim();const m=s.match(/(?:v=|youtu\.be\/|shorts\/|embed\/|live\/)([\w-]{11})/)||s.match(/^([\w-]{11})$/);return m?m[1]:''};
+
+/* ---- thumbnail scoring for any YouTube video ---- */
+async function apiBlob(path){
+  const headers={'x-requested-with':'creator-desk'};const code=getCode();if(code)headers['x-access-code']=code;
+  let r;try{r=await fetch(path,{headers})}catch(e){throw new Error('Cannot reach the server.')}
+  if(!r.ok){let j={};try{j=await r.json()}catch(e){}throw new Error(j.error||'Could not load that thumbnail.')}
+  return r.blob();
+}
+const thumbCache=new Map();
+async function scoreThumbId(id){
+  if(thumbCache.has(id))return thumbCache.get(id);
+  const blob=await apiBlob('/api/thumb?id='+enc(id));const src=await blobToDataURL(blob);
+  const img=await new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>rej(new Error('That image could not be read.'));im.src=src});
+  const r=Object.assign(analyzeSource(img,img.naturalWidth,img.naturalHeight,blob.size,{external:true}),{src});
+  thumbCache.set(id,r);return r;
+}
+async function scoreLink(slot){
+  const id=ytId($('#tlink').value);
+  if(!id){setMsg('#tlmsg','Paste a YouTube video link or the 11-character video ID.',true);return}
+  setMsg('#tlmsg','Loading the thumbnail…');
+  try{const r=await scoreThumbId(id);thumbs[slot]=Object.assign({},r);$('#d'+slot).textContent='Thumbnail '+slot.toUpperCase()+': YouTube video '+id;renderCompare();setMsg('#tlmsg','Scored. The result is below.')}
+  catch(err){setMsg('#tlmsg',err.message,true)}
+}
+$('#tla').addEventListener('click',()=>scoreLink('a'));
+$('#tlb').addEventListener('click',()=>scoreLink('b'));
+const scBadge=s=>s>=75?'pos':s>=50?'warn':'';
+$('#kthsc').addEventListener('click',async()=>{
+  const res=(lastResearch&&lastResearch.k&&lastResearch.k.results)||[];if(!res.length)return;
+  const b=$('#kthsc');b.disabled=true;let done=0;const out=[];
+  setMsg('#kthmsg','Scoring '+res.length+' thumbnails…');
+  await Promise.all(res.map(async r=>{
+    try{const s=await scoreThumbId(r.id);out.push(s);const el=document.querySelector('#ktlist [data-vid="'+r.id+'"] .thsc');if(el){el.hidden=false;el.textContent='Thumbnail '+s.score;el.className='thsc'}}catch(e){}
+    done++;setMsg('#kthmsg','Scored '+done+' of '+res.length+'…');
+  }));
+  if(!out.length){setMsg('#kthmsg','Could not load the thumbnails. Try again.',true);b.disabled=false;return}
+  const n=out.length,avg=Math.round(out.reduce((a,x)=>a+x.score,0)/n);
+  const c=out.filter(x=>x.sd>=0.18).length,v=out.filter(x=>x.sat>=0.25).length,f=out.filter(x=>x.focal>=0.08).length;
+  $('#kthsum').textContent='Average thumbnail score '+avg+'. '+c+' of '+n+' have strong contrast, '+v+' have vivid colors and '+f+' have a clear focal point. To stand out, aim above '+Math.min(100,avg+5)+' with those three.';
+  setMsg('#kthmsg','');b.disabled=false;
+});
+$('#vthsc').addEventListener('click',async()=>{
+  const v=vState.cur;if(!v)return;
+  const box=$('#vthscres');box.innerHTML='<p class="count">Scoring…</p>';
+  try{
+    let r;
+    if(vState.thumbData){
+      const img=await new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>rej(new Error('That image could not be read.'));im.src=vState.thumbData});
+      r=analyzeSource(img,img.naturalWidth,img.naturalHeight,Math.round(vState.thumbData.length*0.75));
+    }else r=await scoreThumbId(v.id);
+    const fix=r.rows.filter(x=>x.ok!==1);
+    box.innerHTML=`<div class="score" style="margin-bottom:8px"><div class="big" style="font-size:2.4rem">${r.score}</div><div style="flex:1"><p class="eyebrow" style="margin:0">${vState.thumbData?'Your new image':'Current thumbnail'}</p><div class="bar" style="margin-top:8px"><i style="width:${r.score}%"></i></div></div></div>`+(fix.length?'<ul class="checks">'+okRows(fix.slice(0,4))+'</ul>':'<p class="count">Nothing to fix. This looks strong.</p>')+'<div style="margin-top:10px"><button class="btn ghost small" type="button" data-airead="1">Honest read (AI)</button><div class="airead"></div></div>';
+  }catch(err){box.innerHTML='<p class="msg" style="color:var(--neg)">'+esc(err.message)+'</p>'}
+});
+
+/* ---- trending ---- */
+const REGIONS=[['US','United States'],['GB','United Kingdom'],['NG','Nigeria'],['GH','Ghana'],['KE','Kenya'],['ZA','South Africa'],['IN','India'],['CA','Canada'],['AU','Australia'],['DE','Germany'],['FR','France'],['BR','Brazil'],['MX','Mexico'],['PH','Philippines'],['ID','Indonesia'],['JP','Japan'],['KR','South Korea'],['AE','United Arab Emirates']];
+const CATLIST=[['','All categories'],['20','Gaming'],['10','Music'],['24','Entertainment'],['27','Education'],['26','How-to & style'],['22','People & blogs'],['28','Science & tech'],['17','Sports'],['25','News'],['23','Comedy'],['1','Film & animation'],['19','Travel'],['2','Autos'],['15','Pets']];
+const optHtml=(list,sel)=>list.map(x=>`<option value="${esc(x[0])}"${x[0]===sel?' selected':''}>${esc(x[1])}</option>`).join('');
+$('#trg').innerHTML=optHtml(REGIONS,store.get('region','US'));
+$('#tcat').innerHTML=optHtml(CATLIST,'');
+$('#tnr').innerHTML=optHtml([['','Anywhere'],...REGIONS],'');
+$('#tnq').value=store.get('tn','');
+const tState={loaded:false,busy:false};
+$$('[data-tseg]').forEach(b=>b.addEventListener('click',()=>{const n=b.dataset.tseg;$('#t-all').hidden=n!=='all';$('#t-niche').hidden=n!=='niche';$$('[data-tseg]').forEach(x=>x.setAttribute('aria-pressed',x===b))}));
+function kwRows(list,none){
+  if(!list.length)return `<p class="empty">${none}</p>`;
+  const mx=Math.max(1,...list.map(k=>k.vph));
+  return list.slice(0,20).map(k=>`<button type="button" class="kw" data-kw="${esc(k.term)}"><span class="t">${esc(k.term)}</span><span class="v">${fmt(k.vph)}/hr</span><span class="kb"><i style="width:${(k.vph/mx*100).toFixed(1)}%"></i></span><span class="m">${k.videos} videos · ${perMin(k.vph)} views a minute together</span></button>`).join('');
+}
+function riseRows(list,none){
+  if(!list.length)return `<p class="empty">${none}</p>`;
+  return list.map(v=>`<div class="vid"><img loading="lazy" src="https://i.ytimg.com/vi/${esc(v.id)}/mqdefault.jpg" alt="" referrerpolicy="no-referrer"><div><b><a class="vl" href="https://www.youtube.com/watch?v=${esc(v.id)}" target="_blank" rel="noopener noreferrer">${esc(v.title)}</a></b>${v.short?'<span class="tag plain">Short</span>':''}${v.outlier?'<span class="tag pos">Outlier</span>':''}${v.gem?'<span class="tag warn">Gem</span>':''}<div class="meta">${esc(v.channel)}${v.subs!=null?' · '+fmt(v.subs)+' subs':''} · ${fmt(v.views)} views · ${agoH(v.ageHours)} old · ${spd(v.vph)}</div><button class="btn ghost small" type="button" data-sc="${esc(v.id)}">Score thumbnail</button> <button class="btn ghost small" type="button" data-remix="${esc(v.id)}">Remix</button><span class="thsc" hidden></span></div></div>`).join('');
+}
+function patterns(f){
+  if(!f||!f.count)return '<li><span class="mk mid">!</span><span>Not enough videos to see patterns.</span></li>';
+  const rows=[
+    [1,Math.round(f.shortShare*100)+'% are Shorts','The typical video runs '+fmtDur(f.medianDurationSec)+'. Shorts are 60 seconds or less.'],
+    [1,Math.round(f.numberShare*100)+'% of titles contain a number',Math.round(f.questionShare*100)+'% ask a question. The typical title is '+f.medianTitleLength+' characters.'],
+    [1,'The typical video is '+agoH(f.medianAgeHours)+' old','It is gaining about '+fmt(f.medianVph)+' views an hour.']
+  ];
+  return okRows(rows.map(r=>({ok:r[0],label:r[1],note:r[2]})));
+}
+const statTiles=(t)=>t.map(x=>`<div class="stat"><span>${esc(x[0])}</span><b>${x[1]}</b>${x[2]?`<em>${x[2]}</em>`:''}</div>`).join('');
+async function loadTrending(){
+  if(tState.busy)return;tState.busy=true;$('#tgo').disabled=true;
+  const region=$('#trg').value,cat=$('#tcat').value;store.set('region',region);
+  setMsg('#tmsg','Loading what is trending…');
+  try{
+    const r=await api('/api/trending?region='+enc(region)+(cat?'&cat='+enc(cat):''));
+    tState.loaded=true;$('#tout').hidden=false;const f=r.facts||{};
+    const top=(r.rising||[])[0];
+    $('#tstats').innerHTML=statTiles([['Videos checked',fmt(f.count||0),''],['Typical speed',fmt(f.medianVph||0)+'/hr',perMin(f.medianVph||0)+' views a minute'],['Fastest riser',top?fmt(top.vph)+'/hr':'-',top?perMin(top.vph)+' views a minute':''],['Shorts',Math.round((f.shortShare||0)*100)+'%','of the trending list']]);
+    $('#tkw').innerHTML=kwRows(r.keywords||[],'No repeated keywords in this list. Try All categories.');
+    $('#tpat').innerHTML=patterns(f);
+    $('#tcats').innerHTML=(f.categories||[]).map(c=>`<span class="tag plain" style="margin:0">${esc(c.name)} · ${c.count}</span>`).join('');
+    $('#trise').innerHTML=riseRows(r.rising||[],'Nothing came back for this choice.');
+    setMsg('#tmsg','');
+  }catch(err){setMsg('#tmsg',err.message,true)}
+  finally{tState.busy=false;$('#tgo').disabled=false}
+}
+$('#tgo').addEventListener('click',loadTrending);
+$('#trg').addEventListener('change',loadTrending);$('#tcat').addEventListener('change',loadTrending);
+const DAYN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const BLOCKN=['Night, 12am to 6am','Morning, 6am to noon','Afternoon, noon to 6pm','Evening, 6pm to midnight'];
+function bestTimeHtml(times,days){
+  const byDay=Array.from({length:7},()=>[]),byBlock=Array.from({length:4},()=>[]);
+  for(const x of times||[]){const d=new Date(x.t);if(isNaN(d))continue;byDay[d.getDay()].push(x.vph);byBlock[Math.floor(d.getHours()/6)].push(x.vph)}
+  const rate=a=>a.length>=2?med(a):null;
+  const dv=byDay.map(rate),bv=byBlock.map(rate);
+  const best=(v)=>{let bi=-1;v.forEach((x,i)=>{if(x!=null&&(bi<0||x>v[bi]))bi=i});return bi};
+  const bd=best(dv),bb=best(bv);
+  if(bd<0&&bb<0)return '<p class="empty">Not enough videos to say yet. Try the 30 day view.</p>';
+  const mx=Math.max(1,...dv.filter(x=>x!=null));
+  const bars=dv.map((x,i)=>`<div class="hb${i===bd?' you':''}"><span>${DAYN[i]}</span><span class="tr"><i style="width:${x==null?0:(x/mx*100).toFixed(1)}%"></i></span><b>${x==null?'-':fmt(x)}</b></div>`).join('');
+  return `<p class="lead" style="margin-bottom:12px">${bd>=0?'Videos posted on <b>'+DAYN[bd]+'</b> gained speed fastest':''}${bd>=0&&bb>=0?', especially in the ':''}${bb>=0?'<b>'+BLOCKN[bb].split(',')[0].toLowerCase()+'</b>':''}.</p>${bars}<p class="lnote">Typical views per hour for niche videos by upload day, in your time zone, from ${times.length} videos. A rough guide only: older videos have had longer to collect views.</p>`;
+}
+let tnBusy=false;
+$('#tnf').addEventListener('submit',async e=>{
+  e.preventDefault();if(tnBusy)return;tnBusy=true;$('#tngo').disabled=true;
+  const q=$('#tnq').value.trim();store.set('tn',q);
+  setMsg('#tnmsg',q?'Searching your niche…':'Reading your videos and searching your niche…');
+  try{
+    const r=await api('/api/trending/niche?days='+enc($('#tnd').value)+'&region='+enc($('#tnr').value)+(q?'&q='+enc(q):''));
+    $('#tnout').hidden=false;
+    $('#tnstats').innerHTML=statTiles(r.perTerm.map(t=>[t.term,fmt(t.vph)+'/hr',perMin(t.vph)+' views a minute across '+t.videos+' new videos']));
+    $('#tnkw').innerHTML=kwRows(r.keywords||[],'No repeated keywords yet. Try a wider niche phrase or the 30 day view.');
+    $('#tntime').innerHTML=bestTimeHtml(r.times,r.days);
+    $('#tngem').innerHTML=(r.gems||[]).length?r.gems.map(v=>`<div class="vid"><img loading="lazy" src="https://i.ytimg.com/vi/${esc(v.id)}/mqdefault.jpg" alt="" referrerpolicy="no-referrer"><div><b><a class="vl" href="https://www.youtube.com/watch?v=${esc(v.id)}" target="_blank" rel="noopener noreferrer">${esc(v.title)}</a></b><span class="tag warn">${v.ratio}x its subscribers</span><div class="meta">${esc(v.channel)} · ${fmt(v.subs)} subs · ${fmt(v.views)} views · ${agoH(v.ageHours)} old · ${spd(v.vph)}</div><button class="btn ghost small" type="button" data-sc="${esc(v.id)}">Score thumbnail</button> <button class="btn ghost small" type="button" data-remix="${esc(v.id)}">Remix</button><span class="thsc" hidden></span></div></div>`).join(''):'<p class="empty">No small channels broke out in this window. Try the 30 day view.</p>';
+    $('#tnrise').innerHTML=riseRows(r.rising||[],'No videos found for these phrases.');
+    setMsg('#tnmsg','Searched: '+r.terms.join(', ')+'. Edit the phrases above to refine.');
+  }catch(err){setMsg('#tnmsg',err.message,true)}
+  finally{tnBusy=false;$('#tngo').disabled=false}
+});
+document.addEventListener('click',async e=>{
+  const k=e.target.closest('.kw');
+  if(k&&k.dataset.kw){$('#kt').value=k.dataset.kw;extraK=[];buildK();location.hash='research';$('#kf').requestSubmit();return}
+  const b=e.target.closest('[data-sc]');
+  if(b){
+    const badge=b.parentElement.querySelector('.thsc');b.disabled=true;b.textContent='Scoring…';
+    try{const s=await scoreThumbId(b.dataset.sc);badge.hidden=false;badge.textContent='Thumbnail '+s.score;b.remove()}
+    catch(err){b.textContent='Score thumbnail';b.disabled=false;badge.hidden=false;badge.textContent=err.message}
+  }
+});
+
+/* ---- channel coach (Home) ---- */
+function renderCoach(){
+  if(!AN)return;
+  const d=AN.daily||[],last=d.slice(-28),prev=d.slice(-56,-28);
+  const views=sumBy(last,'views'),pv=sumBy(prev,'views'),gained=sumBy(last,'subscribersGained');
+  const tips=[],add=(ok,label,note)=>tips.push({ok,label,note});
+  if(pv>0&&views>=0){const ch=(views-pv)/pv*100;
+    add(ch>=10?1:ch<=-10?0:2,ch>=0?'Views are up '+Math.round(ch)+'% on the last 28 days':'Views are down '+Math.abs(Math.round(ch))+'% on the last 28 days',ch>=10?'Something is working. Check the top videos below and make another one like it.':ch<=-10?'Look at what you posted in the last month. Compare it with your best video and repeat what the best one did.':'Steady. A new angle on a proven topic is the quickest way to move up.')}
+  if(AN.ctr&&AN.ctr.rate!=null){const r=Number(AN.ctr.rate),c=r>1?r:r*100;
+    add(c>=5?1:c>=2.5?2:0,'Click-through rate is '+c.toFixed(1)+'%',c>=5?'People click when they see your videos. Keep your thumbnail and title style.':c>=2.5?'About average. Test a bolder thumbnail or a clearer title on your weakest recent video.':'Few people click. Rework thumbnails first: bigger subject, fewer words, stronger contrast.')}
+  const tp=AN.topVideos||[];
+  if(tp.length){const avp=tp.reduce((a,v)=>a+(Number(v.averageViewPercentage)||0),0)/tp.length;
+    add(avp>=45?1:avp>=30?2:0,'Viewers watch about '+Math.round(avp)+'% of your top videos',avp>=45?'Strong. Your videos hold attention.':avp>=30?'Decent. Tighten the first 30 seconds: say what the video delivers, then deliver.':'Viewers leave early. Cut the intro and open with the most interesting moment.');
+    const t1=Number(tp[0].views)||0;if(views>0&&t1/views>0.5)add(2,'One video brings in over half your views','Build follow-ups and a playlist around "'+(tp[0].title||'your top video')+'" while it is working.')}
+  if(views>0){const per=gained/views*1000;
+    add(per>=10?1:per>=4?2:0,'You gain '+per.toFixed(1)+' subscribers per 1,000 views',per>=10?'Viewers like you enough to subscribe.':per>=4?'Fair. Ask for the subscribe right after a payoff moment, not at the start.':'Few viewers subscribe. Say who the channel is for and what they get by subscribing.')}
+  const tr=AN.traffic||[],tv=sumBy(tr,'views');
+  if(tv>0){const sh=k=>{const r=tr.find(x=>x.insightTrafficSourceType===k);return r?Number(r.views)/tv*100:0};const se=sh('YT_SEARCH'),su=sh('RELATED_VIDEO');
+    if(se<15)add(2,'Only '+Math.round(se)+'% of views come from search','Titles with the phrase people type will help. Use the Research tab before you name your next video.');
+    else if(su>=40)add(1,Math.round(su)+'% of views come from suggested videos','YouTube is recommending you. Keep a consistent topic so it knows who to show you to.');
+    else add(1,Math.round(se)+'% of views come from search','Your titles are being found. Keep putting the main phrase first.')}
+  if(typeof mine!=='undefined'&&mine&&mine.uploadsPerWeek!=null){const u=mine.uploadsPerWeek;
+    add(u>=1?1:u>=0.4?2:0,'You post about '+u+' video'+(u===1?'':'s')+' a week',u>=1?'A steady rhythm helps viewers come back.':u>=0.4?'Try for one a week. Consistency builds the habit.':'Long gaps cost you momentum. Aim for at least one video every week or two.')}
+  $('#coach').innerHTML=okRows(tips);$('#coachCard').hidden=!tips.length;
+}
+
+/* ---- video search check (Manage) ---- */
+function seoCheck(){
+  const t=$('#vt').value.trim(),dsc=$('#vd').value,tags=tagsOf($('#vg').value),rows=[];
+  const add=(ok,label,note)=>rows.push({ok,label,note});
+  const kw=(tags[0]||'').toLowerCase(),tl=t.length;
+  add(tl>=30&&tl<=70?1:tl>=20&&tl<=100?2:0,'Title length is '+(tl>=30&&tl<=70?'good':tl>70?'long':'short'),tl+' characters. 30 to 70 shows in full on most screens.');
+  if(kw){const pos=t.toLowerCase().indexOf(kw);add(pos>=0&&pos<=30?1:pos>30?2:0,pos<0?'Main keyword is missing from the title':pos<=30?'Main keyword is near the start of the title':'Main keyword comes late in the title','Your first tag is "'+kw+'". Put the phrase people search for first.')}
+  else add(2,'No tags yet','Add 5 to 12 tags. Put the main phrase first.');
+  if(kw){const first=dsc.slice(0,150).toLowerCase();add(first.includes(kw)?1:0,first.includes(kw)?'Keyword is in the first 150 characters of the description':'Keyword is missing from the first 150 characters','YouTube shows these lines in search results.')}
+  add(dsc.length>=250?1:dsc.length>=100?2:0,'Description is '+(dsc.length>=250?'detailed':dsc.length>=100?'short':'almost empty'),dsc.length+' characters. Aim for 250 or more with real detail.');
+  const stamps=(dsc.match(/^\s*(?:\d{1,2}:)?\d{1,2}:\d{2}\s/gm)||[]).length;
+  add(stamps>=3?1:2,stamps>=3?'Chapters found':'No chapters','Timestamps starting at 00:00 create chapters. Worth adding on videos over 5 minutes.');
+  const hs=((dsc+' '+t).match(/#[\p{L}\d_]+/gu)||[]).length;
+  add(hs>=1&&hs<=5?1:hs>15?0:2,hs===0?'No hashtags':hs>15?'Too many hashtags':'Hashtags look good',hs===0?'Two or three hashtags in the description can help people find the video.':'YouTube ignores all hashtags if there are more than 15.');
+  const tt=tags.join(',').length;
+  add(tags.length>=5&&tt<=500?1:tags.length>=2?2:0,tags.length+' tag'+(tags.length===1?'':'s')+' ('+tt+' of 500 characters)','5 to 12 relevant tags is plenty.');
+  const link=/https?:\/\//.test(dsc);add(link?1:2,link?'Description has a link':'No link in the description','A link to a related video or playlist keeps viewers watching.');
+  const lt=t.replace(/[^A-Za-z]/g,''),caps=lt.length?lt.replace(/[^A-Z]/g,'').length/lt.length:0;
+  add(caps<=0.6?1:0,caps<=0.6?'Title is not all capitals':'Title is mostly capital letters','Heavy capitals can look like spam.');
+  const score=Math.round(rows.reduce((a,r)=>a+(r.ok===1?1:r.ok===2?.5:0),0)/rows.length*100);
+  return {rows,score,hs,stamps,tags};
+}
+function renderSeo(){
+  const box=$('#vseo');if(!box||$('#ved').hidden)return;
+  const r=seoCheck();
+  box.innerHTML=`<p class="eyebrow">Search check</p><div class="score"><div class="big">${r.score}</div><div style="flex:1"><div class="bar"><i style="width:${r.score}%"></i></div><p class="count" style="margin-top:6px">Rules of thumb for being found in search. Edit above and the score updates.</p></div></div><ul class="checks">${okRows(r.rows)}</ul><div class="gapbox">${r.hs===0&&r.tags.length?'<button class="btn ghost small" type="button" data-seofix="hash">Add hashtags</button>':''}${r.stamps<3?'<button class="btn ghost small" type="button" data-seofix="chap">Add chapters template</button>':''}</div>`;
+}
+$('#vseo').addEventListener('click',e=>{
+  const b=e.target.closest('[data-seofix]');if(!b)return;const ta=$('#vd');
+  if(b.dataset.seofix==='hash'){const hs=tagsOf($('#vg').value).slice(0,3).map(t=>'#'+t.replace(/[^\p{L}\d]+/gu,'')).filter(x=>x.length>1);if(hs.length)ta.value=ta.value.replace(/\s+$/,'')+'\n\n'+hs.join(' ')}
+  else ta.value=ta.value.replace(/\s+$/,'')+'\n\n00:00 Intro\n01:00 \n02:00 \n03:00 ';
+  editorCounts();renderSeo();
+});
+
+/* ---- ideas from comments ---- */
+function renderCIdeas(){
+  const qs=cState.list.filter(c=>!c.mine&&/\?/.test(c.text||'')&&c.text.length>=15&&c.text.length<=240).map(c=>({q:((c.text.match(/[^.!?\n]*\?/)||[c.text])[0]||'').trim(),author:c.author,likes:c.likes})).filter(x=>x.q.length>=12).slice(0,8);
+  $('#cideas').hidden=!qs.length;
+  $('#cideal').innerHTML=qs.map((x,i)=>`<div class="vrow"><div>${esc(x.q)}</div><div class="meta">${esc(x.author)} · ${fmt(x.likes)} likes</div><button class="btn ghost small" type="button" data-cq="${i}" style="margin-top:8px">Turn into a video idea</button></div>`).join('');
+  $('#cideal').dataset.qs=JSON.stringify(qs.map(x=>x.q));
+}
+$('#cideal').addEventListener('click',e=>{
+  const b=e.target.closest('[data-cq]');if(!b)return;
+  const q=JSON.parse($('#cideal').dataset.qs||'[]')[Number(b.dataset.cq)]||'';
+  const cleanQ=q.replace(/^(hi|hello|hey|please|pls|bro|sir|nice video)[\s,!.]*/i,'').replace(/\?+$/,'').trim();
+  $('#ti').value=titleCase(cleanQ.slice(0,90))+'?';$('#tk').value='';renderTitle();seg('titles');location.hash='create';
+});
+
+/* ---- rivals: recent uploads and speed ---- */
+$('#cot').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-open]');if(!b)return;
+  const box=b.closest('.vrow').querySelector('.ru');
+  if(!box.hidden){box.hidden=true;b.textContent='Recent uploads';return}
+  b.disabled=true;b.textContent='Loading…';
+  try{
+    const d=await api('/api/channel?q='+enc(b.dataset.open));const now=Date.now();
+    const list=(d.videos||[]).slice(0,8).map(v=>({...v,vph:v.views/Math.max(2,(now-Date.parse(v.publishedAt))/36e5)}));
+    const m=med(list.map(v=>v.vph));
+    box.innerHTML=list.length?list.map(v=>`<div class="vrow"><a href="https://www.youtube.com/watch?v=${esc(v.id)}" target="_blank" rel="noopener noreferrer">${esc(v.title)}</a>${m>0&&v.vph>=m*2?'<span class="tag pos">Hit</span>':''}<div class="meta">${fdate(v.publishedAt)} · ${fmt(v.views)} views · ${spd(v.vph)}</div><button class="btn ghost small" type="button" data-remix="${esc(v.id)}" style="margin-top:6px">Remix</button></div>`).join('')+'<p class="lnote">"Hit" means at least twice this channel\'s typical speed. Study those topics and titles.</p>':'<p class="empty">No public videos found.</p>';
+    box.hidden=false;b.textContent='Hide uploads';
+  }catch(err){box.innerHTML='<p class="msg" style="color:var(--neg)">'+esc(err.message)+'</p>';box.hidden=false;b.textContent='Recent uploads'}
+  finally{b.disabled=false}
+});
+
+/* ---- free AI title writer ---- */
+let aiShown=[];
+function renderAi(list,kw,more){
+  const html=list.map(x=>`<div class="idea"><b>${esc(x.title)}</b>${x.why?`<p class="meta" style="margin-top:6px">${esc(x.why)}</p>`:''}<div class="row"><span class="sc">Title score ${scoreTitle(x.title,kw||'').score}</span><button class="btn ghost small" type="button" data-aiuse="${esc(x.title)}">Edit as a title</button></div></div>`).join('');
+  $('#ailist').innerHTML=(more?$('#ailist').innerHTML:'')+html;$('#ailist').dataset.kw=kw||'';$('#aimore').hidden=false;
+}
+async function aiWrite(more){
+  const about=$('#aiq').value.trim();
+  if(about.length<4){setMsg('#aimsg','Describe the video in a few words first.',true);return}
+  const b=$('#aigo'),m=$('#aimore');b.disabled=true;m.disabled=true;
+  const kw=($('#tlq').value||$('#tk').value||'').trim();
+  let ev=null;
+  try{
+    if(kw){
+      if(lastResearch&&lastResearch.q.toLowerCase()===kw.toLowerCase())ev=lastResearch;
+      else{setMsg('#aimsg','Reading what ranks for "'+kw+'"…');try{ev=await research(kw)}catch(e){}}
+    }
+    setMsg('#aimsg','Writing titles…');
+    const k=ev&&ev.k&&!ev.k.error?ev.k:null;
+    const body={about,keyword:kw,winners:k?(k.results||[]).map(r=>r.title):[],searches:ev&&ev.s?(ev.s.suggestions||[]).slice(0,12):[],voice:mine&&mine.videos?mine.videos.slice(0,6).map(v=>v.title):[],avoid:more?aiShown.slice(-20):[]};
+    const r=await api('/api/ai/titles',{method:'POST',body});
+    aiShown=more?aiShown.concat(r.titles.map(t=>t.title)):r.titles.map(t=>t.title);
+    renderAi(r.titles,kw,more);setMsg('#aimsg','');
+  }catch(err){setMsg('#aimsg',err.message,true)}
+  finally{b.disabled=false;m.disabled=false}
+}
+$('#aigo').addEventListener('click',()=>aiWrite(false));
+$('#aimore').addEventListener('click',()=>aiWrite(true));
+$('#ailist').addEventListener('click',e=>{
+  const b=e.target.closest('[data-aiuse]');if(!b)return;
+  $('#ti').value=b.dataset.aiuse;$('#tk').value=$('#ailist').dataset.kw||'';renderTitle();$('#ti').scrollIntoView({behavior:'smooth',block:'center'});
+});
+$('#ideatowrite').addEventListener('click',()=>{if($('#it').value.trim()&&!$('#aiq').value.trim())$('#aiq').value=$('#it').value.trim();seg('titles');$('#aiq').focus()});
+
+/* ---- AI: honest title read, honest thumbnail read, remix ---- */
+const okLi=(ok,label)=>okRows([{ok,label,note:''}]);
+function evidenceFor(kw){
+  const ev=lastResearch&&kw&&lastResearch.q.toLowerCase()===kw.toLowerCase()?lastResearch:null;
+  const k=ev&&ev.k&&!ev.k.error?ev.k:null;
+  return {winners:k?(k.results||[]).map(r=>r.title):[],searches:ev&&ev.s?(ev.s.suggestions||[]).slice(0,12):[]};
+}
+const scoreHead=(n,label)=>`<div class="score" style="margin-bottom:10px"><div class="big" style="font-size:2.6rem">${n}</div><div style="flex:1"><p class="eyebrow" style="margin:0">${esc(label)}</p><div class="bar" style="margin-top:8px"><i style="width:${n}%"></i></div></div></div>`;
+$('#jgo').addEventListener('click',async()=>{
+  const title=$('#ti').value.trim();
+  if(title.length<4){setMsg('#jmsg','Type your title above first.',true);return}
+  const kw=($('#tk').value||$('#tlq').value||'').trim(),b=$('#jgo');b.disabled=true;setMsg('#jmsg','Reading your title…');
+  try{
+    const r=await api('/api/ai/judge',{method:'POST',body:{title,keyword:kw,about:$('#aiq').value.trim(),...evidenceFor(kw)}});
+    $('#jout').innerHTML=`<div style="margin-top:16px">${scoreHead(r.score,'Honest read')}<p style="margin:0 0 6px"><b>${esc(r.verdict)}</b></p>${r.reads?`<p class="count" style="margin:0 0 10px">A stranger would think: ${esc(r.reads)}</p>`:''}<ul class="checks">${r.strengths.map(x=>okLi(1,x)).join('')}${r.problems.map(x=>okLi(0,x)).join('')}</ul>${r.better.length?`<p class="eyebrow" style="margin-top:14px">Same promise, other wording</p>`+r.better.map(x=>`<div class="idea"><b>${esc(x.title)}</b>${x.why?`<p class="meta" style="margin-top:6px">${esc(x.why)}</p>`:''}<div class="row"><button class="btn ghost small" type="button" data-aiuse="${esc(x.title)}">Edit as a title</button></div></div>`).join(''):''}</div>`;
+    $('#ailist').dataset.kw=kw;setMsg('#jmsg','');
+  }catch(err){setMsg('#jmsg',err.message,true)}
+  finally{b.disabled=false}
+});
+$('#jout').addEventListener('click',e=>{const b=e.target.closest('[data-aiuse]');if(!b)return;$('#ti').value=b.dataset.aiuse;renderTitle();$('#ti').scrollIntoView({behavior:'smooth',block:'center'})});
+
+async function smallJpeg(src){
+  const img=await new Promise((res,rej)=>{if(src instanceof HTMLCanvasElement)return res(src);const im=new Image();im.onload=()=>res(im);im.onerror=()=>rej(new Error('That image could not be read.'));im.src=src});
+  const w0=img.naturalWidth||img.width,h0=img.naturalHeight||img.height,k=Math.min(1,640/w0);
+  const c=document.createElement('canvas');c.width=Math.round(w0*k);c.height=Math.round(h0*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  return c.toDataURL('image/jpeg',0.82);
+}
+async function thumbRead(src,title,box,msgSel,body0){
+  setMsg(msgSel,'Looking at the picture…');
+  try{
+    const body=Object.assign({title,about:$('#aiq').value.trim()},body0||{});
+    if(src)body.image=await smallJpeg(src);
+    const r=await api('/api/ai/thumb',{method:'POST',body});
+    box.innerHTML=`<div style="margin-top:14px">${scoreHead(r.score,'Honest read')}<p style="margin:0 0 6px"><b>In the first second:</b> ${esc(r.firstSecond)}</p>${r.matchesTitle?`<p class="count" style="margin:0 0 10px">With the title: ${esc(r.matchesTitle)}</p>`:''}<ul class="checks">${r.works.map(x=>okLi(1,x)).join('')}${r.fixes.map(x=>okLi(0,x)).join('')}</ul>${r.textAdvice?`<p class="count" style="margin-top:8px">Words on it: ${esc(r.textAdvice)}</p>`:''}</div>`;
+    setMsg(msgSel,'');
+  }catch(err){setMsg(msgSel,err.message,true)}
+}
+$('#trgo').addEventListener('click',async()=>{
+  const which=$('#trsrc').value,title=($('#trti').value||$('#ti').value||'').trim();
+  let src=null;
+  if(which==='designer')src=$('#tdc');else if(thumbs[which])src=thumbs[which].src;
+  if(!src){setMsg('#trmsg',which==='designer'?'The designer is empty.':'Load Thumbnail '+which.toUpperCase()+' first in "Check or compare finished thumbnails".',true);return}
+  const b=$('#trgo');b.disabled=true;await thumbRead(src,title,$('#trout'),'#trmsg');b.disabled=false;
+});
+$('#vthscres').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-airead]');if(!b)return;
+  b.disabled=true;let src=vState.thumbData||null;
+  try{if(!src){const r=await scoreThumbId(vState.cur.id);src=r.src}}catch(err){}
+  const box=b.parentElement.querySelector('.airead');
+  await thumbRead(src,($('#vt').value||'').trim(),box,'#vthmsg',src?null:{id:vState.cur.id});b.disabled=false;
+});
+
+/* ---- remix ---- */
+function openRemix(id){$('#rmlink').value=id;$('#rmout').hidden=true;setMsg('#rmmsg','');location.hash='create';seg('remix');window.scrollTo({top:0,behavior:'smooth'});$('#rmangle').focus()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-remix]');if(b)openRemix(b.dataset.remix)});
+const hexOk=c=>/^#[0-9a-f]{6}$/i.test(c);
+let rmLast=null;
+$('#rmgo').addEventListener('click',async()=>{
+  const id=ytId($('#rmlink').value);
+  if(!id){setMsg('#rmmsg','Paste a YouTube video link or the 11-character video ID.',true);return}
+  const b=$('#rmgo');b.disabled=true;setMsg('#rmmsg','Studying the video and writing your version. This takes up to a minute…');
+  try{
+    const niche=($('#tnq').value||lastKeyword||'').split(',').map(x=>x.trim()).filter(Boolean).slice(0,3);
+    const r=await api('/api/ai/remix',{method:'POST',body:{id,angle:$('#rmangle').value.trim(),closeness:$('#rmclose').value,niche,voice:mine&&mine.videos?mine.videos.slice(0,6).map(v=>v.title):[]}});
+    rmLast=r;renderRemix(r);setMsg('#rmmsg','');
+  }catch(err){setMsg('#rmmsg',err.message,true)}
+  finally{b.disabled=false}
+});
+function remixText(r){
+  const s=r.script;
+  return ['HOOK',s.hook,'',...s.beats.flatMap((x,i)=>[(i+1)+'. '+x.label.toUpperCase()+(x.purpose?' ('+x.purpose+')':''),x.draft,'']),'ENDING',s.ending].join('\n');
+}
+function renderRemix(r){
+  const s=r.script,t=r.thumbnail;
+  $('#rmout').hidden=false;
+  $('#rmout').innerHTML=`
+  <section class="card"><p class="eyebrow">The video you picked</p><p style="margin:0"><b><a class="vl" href="https://www.youtube.com/watch?v=${esc(r.source.id)}" target="_blank" rel="noopener noreferrer">${esc(r.source.title)}</a></b></p><p class="meta" style="margin:4px 0 0">${esc(r.source.channel)} · ${fmt(r.source.views)} views · ${fmt(r.source.viewsPerDay)} a day · ${r.source.daysOld} days old</p>
+    ${r.whyItWorked.length?`<p class="eyebrow" style="margin-top:16px">Why it worked</p><ul class="checks">${r.whyItWorked.map(x=>okLi(1,x)).join('')}</ul>`:''}
+    ${r.yourAngle?`<p class="eyebrow" style="margin-top:16px">Your twist</p><p style="margin:0">${esc(r.yourAngle)}</p>`:''}</section>
+  ${r.titles.length?`<section class="card"><p class="eyebrow">Your titles</p>${r.titles.map(x=>`<div class="idea"><b>${esc(x.title)}</b>${x.why?`<p class="meta" style="margin-top:6px">${esc(x.why)}</p>`:''}<div class="row"><button class="btn ghost small" type="button" data-aiuse="${esc(x.title)}">Edit as a title</button></div></div>`).join('')}</section>`:''}
+  ${(s.hook||s.beats.length)?`<section class="card"><div class="row" style="justify-content:space-between;align-items:center"><p class="eyebrow" style="margin:0">Your script${s.estimatedMinutes?' · about '+s.estimatedMinutes+' min':''}</p><button class="btn ghost small" id="rmcopy" type="button">Copy script</button></div>
+    ${s.hook?`<div class="vrow"><b>Hook</b><p style="margin:6px 0 0;white-space:pre-wrap">${esc(s.hook)}</p></div>`:''}
+    ${s.beats.map((x,i)=>`<div class="vrow"><b>${i+1}. ${esc(x.label)}</b>${x.purpose?`<div class="meta">${esc(x.purpose)}</div>`:''}<p style="margin:6px 0 0;white-space:pre-wrap">${esc(x.draft)}</p></div>`).join('')}
+    ${s.ending?`<div class="vrow"><b>Ending</b><p style="margin:6px 0 0;white-space:pre-wrap">${esc(s.ending)}</p></div>`:''}</section>`:''}
+  ${(t.concept||t.layout)?`<section class="card"><p class="eyebrow">Your thumbnail plan</p>${t.concept?`<p style="margin:0 0 8px"><b>Idea:</b> ${esc(t.concept)}</p>`:''}${t.layout?`<p style="margin:0 0 8px"><b>Layout:</b> ${esc(t.layout)}</p>`:''}${t.text?`<p style="margin:0 0 8px"><b>Words on it:</b> ${esc(t.text)}</p>`:''}
+    ${t.colors.length?`<div class="row" style="align-items:center;margin:8px 0">${t.colors.filter(hexOk).map(c=>`<span title="${esc(c)}" style="display:inline-block;width:34px;height:34px;border-radius:8px;background:${c};border:1px solid var(--line)"></span>`).join('')}</div>`:''}
+    ${t.differences.length?`<p class="eyebrow" style="margin-top:12px">How it differs from the original</p><ul class="checks">${t.differences.map(x=>okLi(1,x)).join('')}</ul>`:''}
+    <div class="row" style="margin-top:12px"><button class="btn ghost small" id="rmdesign" type="button">Start this in the designer</button></div></section>`:''}
+  ${r.originalityNotes.length?`<section class="card"><p class="eyebrow">Keeping it yours</p><ul class="checks">${r.originalityNotes.map(x=>okLi(2,x)).join('')}</ul></section>`:''}`;
+}
+$('#rmout').addEventListener('click',async e=>{
+  if(e.target.closest('#rmcopy')&&rmLast){const t=remixText(rmLast),b=e.target.closest('#rmcopy');try{await navigator.clipboard.writeText(t);b.textContent='Copied'}catch(err){b.textContent='Select and copy the text instead'}return}
+  if(e.target.closest('#rmdesign')&&rmLast){
+    const t=rmLast.thumbnail,set=(k,v)=>{const el=document.querySelector('[data-k="'+k+'"]');if(el){el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}))}};
+    if(t.text)set('t.text',t.text);const cs=t.colors.filter(hexOk);if(cs[0])set('t.hi',cs[0]);
+    seg('thumb');drawSoon();window.scrollTo({top:0,behavior:'smooth'});return}
+  const b=e.target.closest('[data-aiuse]');if(b){$('#ti').value=b.dataset.aiuse;$('#tk').value='';renderTitle();seg('titles');$('#ti').scrollIntoView({behavior:'smooth',block:'center'})}
+});
 
 /* ---------------- start ---------------- */
 seg('titles');renderTitle();
