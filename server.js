@@ -265,37 +265,50 @@ app.get('/api/ping', (req, res) => res.json({ ok: true }));
 app.post('/api/logout', (req, res) => { dropCookie(req, res, 'cd_session'); res.json({ ok: true }); });
 
 /* ---------- keyword ideas: YouTube search suggestions (no quota cost) ---------- */
+const regionOf = v => (/^[A-Za-z]{2}$/.test(String(v || '')) ? String(v).toUpperCase() : '');
+// What people type into YouTube search. This does not use your YouTube quota.
+async function suggestList(variants, gl) {
+  const lists = await Promise.all(variants.map(async v => {
+    try {
+      const r = await fetch('https://suggestqueries.google.com/complete/search?client=firefox&ds=yt&q=' + encodeURIComponent(v) + (gl ? '&gl=' + gl.toLowerCase() : ''));
+      const j = await r.json();
+      return Array.isArray(j[1]) ? j[1] : [];
+    } catch (e) { return []; }
+  }));
+  const seen = new Set(); const out = [];
+  for (const s of lists.flat()) {
+    const t = String(s).toLowerCase().trim();
+    if (t && !seen.has(t)) { seen.add(t); out.push(t); }
+  }
+  return out;
+}
+const loadSuggestions = (q, gl) => cached('s:' + (gl || '-') + ':' + q, 24 * 36e5, async () =>
+  (await suggestList([q, 'how to ' + q, 'best ' + q, 'why ' + q, q + ' for', q + ' vs', q + ' a', q + ' s'], gl)).slice(0, 40));
 app.get('/api/suggest', wrap(async (req, res) => {
   const q = clean(req.query.q).toLowerCase();
   if (!q) throw new HttpError(400, 'Type a keyword first.');
-  const suggestions = await cached('s:' + q, 24 * 36e5, async () => {
-    const variants = [q, 'how to ' + q, 'best ' + q, 'why ' + q, q + ' for', q + ' vs', q + ' a', q + ' s'];
-    const lists = await Promise.all(variants.map(async v => {
-      try {
-        const r = await fetch('https://suggestqueries.google.com/complete/search?client=firefox&ds=yt&q=' + encodeURIComponent(v));
-        const j = await r.json();
-        return Array.isArray(j[1]) ? j[1] : [];
-      } catch (e) { return []; }
-    }));
-    const seen = new Set(); const out = [];
-    for (const s of lists.flat()) {
-      const t = String(s).toLowerCase().trim();
-      if (t && !seen.has(t)) { seen.add(t); out.push(t); }
-    }
-    return out.slice(0, 40);
+  res.json({ suggestions: await loadSuggestions(q, regionOf(req.query.region)) });
+}));
+// Every a-to-z continuation of a phrase: the long searches people really make.
+app.get('/api/explore', wrap(async (req, res) => {
+  const q = clean(req.query.q).toLowerCase();
+  if (!q) throw new HttpError(400, 'Type a topic first.');
+  const gl = regionOf(req.query.region);
+  const list = await cached('x:' + (gl || '-') + ':' + q, 24 * 36e5, async () => {
+    const letters = 'abcdefghijklmnopqrstuvwxyz'.split('');
+    const out = await suggestList([q, ...letters.map(l => q + ' ' + l), ...['how to', 'best', 'why', 'what', 'vs', 'for', 'without', 'in'].map(w => q + ' ' + w), ...['how to', 'best', 'why', 'what'].map(w => w + ' ' + q)], gl);
+    return out.filter(t => t !== q).slice(0, 150);
   });
-  res.json({ suggestions });
+  res.json({ q, region: gl, ideas: list });
 }));
 
 /* ---------- keyword research ---------- */
-app.get('/api/keyword', wrap(async (req, res) => {
-  const q = clean(req.query.q);
-  if (!q) throw new HttpError(400, 'Type a keyword first.');
-  const out = await cached('k:' + q.toLowerCase(), 12 * 36e5, async () => {
-    const s = await yt('search', { part: 'snippet', q, type: 'video', maxResults: '10', order: 'relevance' }, 100);
+function keywordResearch(q, region) {
+  return cached('k:' + q.toLowerCase() + ':' + (region || '-'), 12 * 36e5, async () => {
+    const s = await yt('search', Object.assign({ part: 'snippet', q, type: 'video', maxResults: '10', order: 'relevance' }, region ? { regionCode: region } : {}), 100);
     const ids = (s.items || []).map(i => i.id && i.id.videoId).filter(Boolean);
     if (!ids.length) return { results: [], summary: null, topTags: [] };
-    const v = await yt('videos', { part: 'snippet,statistics', id: ids.join(',') }, 1);
+    const v = await yt('videos', { part: 'snippet,statistics,contentDetails', id: ids.join(',') }, 1);
     const chIds = [...new Set(v.items.map(i => i.snippet.channelId))];
     const c = await yt('channels', { part: 'statistics', id: chIds.join(',') }, 1);
     const subs = {};
@@ -311,6 +324,7 @@ app.get('/api/keyword', wrap(async (req, res) => {
         subs: sc === undefined ? null : sc, views,
         ageDays: Math.max(1, Math.round((now - Date.parse(i.snippet.publishedAt)) / 864e5)),
         vph: Math.round(views / ageHours),
+        durationSec: isoSecs(i.contentDetails && i.contentDetails.duration), short: isoSecs(i.contentDetails && i.contentDetails.duration) > 0 && isoSecs(i.contentDetails && i.contentDetails.duration) <= SHORT_MAX,
         beatChannel: sc != null && views > sc
       };
     });
@@ -332,10 +346,34 @@ app.get('/api/keyword', wrap(async (req, res) => {
     const vphTotal = results.reduce((a, r) => a + r.vph, 0);
     const vphSorted = results.map(r => r.vph).sort((a, b) => a - b);
     const vphMedian = n % 2 ? vphSorted[(n - 1) / 2] : (vphSorted[n / 2 - 1] + vphSorted[n / 2]) / 2;
+    const ageSorted = results.map(r => r.ageDays).sort((x, y) => x - y);
+    const ageMedian = n % 2 ? ageSorted[(n - 1) / 2] : (ageSorted[n / 2 - 1] + ageSorted[n / 2]) / 2;
     return { results, topTags, summary: { avgViews: Math.round(avg), medianViews: Math.round(median), beatChannel: beat, smallChannels: small, total: n, score, label,
-      viewsPerHour: Math.round(vphTotal), viewsPerMinute: Math.round(vphTotal / 60 * 10) / 10, medianViewsPerHour: Math.round(vphMedian) } };
+      viewsPerHour: Math.round(vphTotal), viewsPerMinute: Math.round(vphTotal / 60 * 10) / 10, medianViewsPerHour: Math.round(vphMedian),
+      medianAgeDays: Math.round(ageMedian), oldShare: Math.round(100 * results.filter(r => r.ageDays >= 365).length / n) / 100,
+      freshness: results.filter(r => r.ageDays >= 365).length / n >= 0.5 ? 'Most of the top videos are over a year old, so a fresh and better video has room.' : ageMedian < 60 ? 'The top videos are new. This topic is competitive right now.' : '' } };
   });
-  res.json(out);
+}
+app.get('/api/keyword', wrap(async (req, res) => {
+  const q = clean(req.query.q);
+  if (!q) throw new HttpError(400, 'Type a keyword first.');
+  res.json(await keywordResearch(q, regionOf(req.query.region)));
+}));
+// Score up to five related searches at once (about 100 YouTube units each, saved for 12 hours).
+app.post('/api/explore/score', wrap(async (req, res) => {
+  const b = req.body || {};
+  const phrases = [...new Set((Array.isArray(b.phrases) ? b.phrases : []).map(x => clean(x)).filter(Boolean))].slice(0, 5);
+  if (!phrases.length) throw new HttpError(400, 'Choose one to five searches to score.');
+  const gl = regionOf(b.region);
+  const rows = [];
+  for (const q of phrases) {
+    const k = await keywordResearch(q, gl);
+    const m = k.summary;
+    rows.push(m ? { q, score: m.score, label: m.label, medianViews: m.medianViews, medianAgeDays: m.medianAgeDays, oldShare: m.oldShare, smallChannels: m.smallChannels, beatChannel: m.beatChannel, total: m.total, medianVph: m.medianViewsPerHour, freshness: m.freshness }
+      : { q, score: null, label: 'No videos found', total: 0 });
+  }
+  rows.sort((a, c) => (c.score == null ? -1 : c.score) - (a.score == null ? -1 : a.score));
+  res.json({ rows, region: gl });
 }));
 
 /* ---------- channel numbers (public or your own) ---------- */
@@ -359,11 +397,12 @@ async function shapeChannel(ch, tok) {
     const pl = await call('playlistItems', { part: 'contentDetails', playlistId: uploads, maxResults: '50' }, 1);
     const ids = (pl.items || []).map(i => i.contentDetails.videoId);
     if (ids.length) {
-      const v = await call('videos', { part: 'snippet,statistics,status', id: ids.join(',') }, 1);
+      const v = await call('videos', { part: 'snippet,statistics,status,contentDetails', id: ids.join(',') }, 1);
       const byId = Object.fromEntries((v.items || []).map(i => [i.id, i]));
       videos = ids.map(id => byId[id]).filter(Boolean).map(i => ({
         id: i.id, title: i.snippet.title, publishedAt: i.snippet.publishedAt, tags: i.snippet.tags || [],
         privacy: (i.status && i.status.privacyStatus) || 'public',
+        durationSec: isoSecs(i.contentDetails && i.contentDetails.duration), short: isoSecs(i.contentDetails && i.contentDetails.duration) > 0 && isoSecs(i.contentDetails && i.contentDetails.duration) <= SHORT_MAX,
         views: Number(i.statistics.viewCount || 0),
         likes: Number(i.statistics.likeCount || 0),
         comments: Number(i.statistics.commentCount || 0)
@@ -503,22 +542,34 @@ const FILLER = new Set('official video videos audio lyrics lyric ft feat featuri
 const tWords = t => (String(t).toLowerCase().match(/[a-z0-9][a-z0-9'+#.-]*/g) || []).map(w => w.replace(/^[-.']+|[-.']+$/g, '')).filter(Boolean);
 const tEdge = w => STOP.has(w) || FILLER.has(w) || /^\d+$/.test(w) || w.length < 3;
 const median = a => { if (!a.length) return 0; const s = [...a].sort((x, y) => x - y), n = s.length; return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2; };
+// YouTube allows Shorts up to 3 minutes. The API does not say which videos are Shorts, so length is the best guide.
+const SHORT_MAX = 180;
+const HASH_SKIP = new Set(['fyp', 'foryou', 'foryoupage', 'viral', 'trending', 'subscribe', 'like', 'follow', 'youtube', 'youtubeshorts', 'video', 'new']);
+function extractHashtags(text) {
+  const out = new Set();
+  for (const m of String(text || '').matchAll(/(?:^|[\s(])#([\p{L}\p{N}_]{2,40})(?=$|[\s.,!?)])/gu)) {
+    const t = m[1].toLowerCase();
+    if (/^\d+$/.test(t) || HASH_SKIP.has(t)) continue;
+    out.add(t);
+  }
+  return [...out];
+}
 function isoSecs(d) {
   const m = String(d || '').match(/^P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/);
   return m ? (Number(m[1] || 0) * 86400 + Number(m[2] || 0) * 3600 + Number(m[3] || 0) * 60 + Number(m[4] || 0)) : 0;
 }
 // One video, with its speed: average views per hour since upload (never divides by less than 2 hours).
-function shapeTrend(i, now) {
+function shapeTrend(i, now, minHours) {
   const views = Number((i.statistics && i.statistics.viewCount) || 0);
-  const ageH = Math.max(2, (now - Date.parse(i.snippet.publishedAt)) / 36e5);
+  const ageH = Math.max(minHours || 2, (now - Date.parse(i.snippet.publishedAt)) / 36e5);
   const vph = views / ageH;
   const dur = isoSecs(i.contentDetails && i.contentDetails.duration);
   return {
     id: i.id, title: i.snippet.title, channel: i.snippet.channelTitle, channelId: i.snippet.channelId || '', views,
     publishedAt: i.snippet.publishedAt, likes: Number((i.statistics && i.statistics.likeCount) || 0),
-    ageHours: Math.round(ageH), vph: Math.round(vph), vpm: Math.round(vph / 60 * 10) / 10,
-    durationSec: dur, short: dur > 0 && dur <= 60, cat: CATS[i.snippet.categoryId] || '',
-    _tags: i.snippet.tags || []
+    ageHours: Math.round(ageH * 10) / 10, vph: Math.round(vph), vpm: Math.round(vph / 60 * 10) / 10,
+    durationSec: dur, short: dur > 0 && dur <= SHORT_MAX, cat: CATS[i.snippet.categoryId] || '',
+    _tags: i.snippet.tags || [], _hash: extractHashtags(i.snippet.title + ' ' + String(i.snippet.description || '').slice(0, 1500))
   };
 }
 // Phrases that show up across several fast videos, ranked by their combined speed.
@@ -557,7 +608,19 @@ function trendFacts(vids) {
     categories: [...cats.values()].sort((a, b) => b.count - a.count || b.vph - a.vph).slice(0, 6).map(c => ({ name: c.name, count: c.count, vph: Math.round(c.vph) }))
   };
 }
-const strip = v => { const { _tags, ...rest } = v; return rest; };
+const strip = v => { const { _tags, _hash, ...rest } = v; return rest; };
+// Hashtags that fast videos actually use (from their titles and descriptions), ranked by combined speed.
+function trendHashtags(vids) {
+  const map = new Map();
+  for (const v of vids) for (const t of v._hash || []) {
+    const e = map.get(t) || { tag: t, videos: 0, vph: 0, shorts: 0 };
+    e.videos++; e.vph += v.vph; if (v.short) e.shorts++;
+    map.set(t, e);
+  }
+  const need = vids.length >= 20 ? 2 : 1;
+  return [...map.values()].filter(e => e.videos >= need).sort((a, b) => b.vph - a.vph || b.videos - a.videos).slice(0, 20)
+    .map(e => ({ tag: e.tag, videos: e.videos, vph: Math.round(e.vph), shorts: e.shorts, longs: e.videos - e.shorts }));
+}
 
 // What is hot on YouTube right now in one country (1 quota unit).
 app.get('/api/trending', wrap(async (req, res) => {
@@ -570,8 +633,37 @@ app.get('/api/trending', wrap(async (req, res) => {
     const now = Date.now();
     const vids = (r.items || []).map(i => shapeTrend(i, now));
     return {
-      region, cat, fetchedAt: now, facts: trendFacts(vids), keywords: trendKeywords(vids, []),
+      region, cat, fetchedAt: now, facts: trendFacts(vids), keywords: trendKeywords(vids, []), hashtags: trendHashtags(vids),
       rising: [...vids].sort((a, b) => b.vph - a.vph).slice(0, 15).map(strip)
+    };
+  });
+  res.json(out);
+}));
+
+// Videos that went up in the last hour or the last 24 hours, with the most views so far (about 101 quota units).
+// YouTube cannot list older videos that are suddenly surging, so this shows what is rising among NEW uploads.
+const WINDOWS = { '1h': { hours: 1, minH: 0.25, ttl: 10 * 6e4 }, '24h': { hours: 24, minH: 1, ttl: 30 * 6e4 } };
+app.get('/api/trending/window', wrap(async (req, res) => {
+  const w = WINDOWS[String(req.query.window || '')];
+  if (!w) throw new HttpError(400, 'Choose the last hour or the last 24 hours.');
+  const region = regionOf(req.query.region) || 'US';
+  const cat = String(req.query.cat || '');
+  if (cat && !CATS[cat]) throw new HttpError(400, 'Pick a category from the list.');
+  const q = clean(req.query.q);
+  const win = String(req.query.window);
+  const out = await cached('tw:' + win + ':' + region + ':' + cat + ':' + q.toLowerCase(), w.ttl, async () => {
+    const now = Date.now();
+    const s = await yt('search', Object.assign({ part: 'snippet', type: 'video', order: 'viewCount', publishedAfter: new Date(now - w.hours * 36e5).toISOString(), regionCode: region, maxResults: '50' }, cat ? { videoCategoryId: cat } : {}, q ? { q } : {}), 100);
+    const ids = (s.items || []).map(i => i.id && i.id.videoId).filter(Boolean);
+    let vids = [];
+    if (ids.length) {
+      const v = await yt('videos', { part: 'snippet,statistics,contentDetails', id: ids.join(',') }, 1);
+      vids = (v.items || []).map(i => shapeTrend(i, now, w.minH));
+    }
+    return {
+      window: win, region, cat, q, fetchedAt: now, count: vids.length, facts: trendFacts(vids), keywords: trendKeywords(vids, q ? [q] : []), hashtags: trendHashtags(vids),
+      shorts: vids.filter(v => v.short).length, longs: vids.filter(v => !v.short).length,
+      rising: [...vids].sort((a, b) => b.vph - a.vph).slice(0, 20).map(strip)
     };
   });
   res.json(out);
@@ -620,7 +712,7 @@ app.get('/api/trending/niche', wrap(async (req, res) => {
     const gems = vids.filter(v => v.gem).sort((a, b) => b.views / Math.max(1, b.subs) - a.views / Math.max(1, a.subs)).slice(0, 8)
       .map(v => ({ ...strip(v), ratio: Math.round(v.views / Math.max(1, v.subs) * 10) / 10 }));
     return {
-      terms, days, region, fetchedAt: now, perTerm, facts: trendFacts(vids), keywords: trendKeywords(vids, terms), gems,
+      terms, days, region, fetchedAt: now, perTerm, facts: trendFacts(vids), keywords: trendKeywords(vids, terms), hashtags: trendHashtags(vids), gems,
       times: vids.map(v => ({ t: Date.parse(v.publishedAt), vph: v.vph })),
       rising: [...vids].sort((a, b) => b.vph - a.vph).slice(0, 15).map(v => ({ ...strip(v), outlier: med > 0 && v.vph >= med * 3 }))
     };
@@ -744,6 +836,24 @@ const AI_JUDGE = [
   'Give 2 to 4 strengths (or fewer if there are none), 1 to 4 problems (or none if it is excellent), and 3 better versions that keep the same promise but are worded differently from each other and from the original.'
 ].join('\n');
 
+const AI_DESC = [
+  'TASK: description',
+  'You write the description box for ONE YouTube video, for the creator who made it. Use the creator\'s own notes and the title. Do not invent facts, results, guests, prices, places or claims that are not in the notes.',
+  'Structure it as a person would, not a template:',
+  '- The first one or two sentences (about 150 characters) are what shows in search and above "...more". Say plainly what the video is and who it is for, and use the main keyword once if it fits naturally.',
+  '- Then give a few sentences of real substance: what the viewer will see or learn, in the order it happens, in the creator\'s voice.',
+  '- Let the wording and length fit THIS video. A short, casual video needs a short description. Do not pad. For a Short, write only two or three short lines.',
+  '- Do not stuff keywords, repeat the title, beg for subscribes or add fake urgency. No emojis unless the creator\'s own samples use them.',
+  '- Do NOT write timestamps, chapters, links, sponsor lines or hashtags. The app adds the creator\'s own chapters and links, and the hashtags you choose below.',
+  '',
+  'Hashtags: the data lists candidate hashtags that are rising right now. Choose 3 to 5 that GENUINELY fit this video\'s subject. Skip any that do not fit, even if they are popular, because off-topic hashtags hurt. You may add up to 2 of your own if they fit and are not in the list. Order them by how well they describe the video, because YouTube shows the first three above the title. Write them without the # sign, lowercase, one word each.',
+  '',
+  'Also suggest up to 8 search tags (short phrases people would type) for the tags field.',
+  AI_COMMON_STYLE.replace('no hashtags, ', ''),
+  '',
+  'Reply with JSON only: {"description":"the body text only","hook":"the first two sentences, copied exactly from the start of the description","hashtags":["..."],"skipped":[{"tag":"...","why":"short reason it does not fit"}],"tags":["..."]}'
+].join('\n');
+
 const AI_REMIX = [
   'TASK: remix',
   'You help a creator learn from a video that worked and make their OWN version of the idea. You are given the source video\'s title, description, chapters, tags, length, numbers and thumbnail image, plus the creator\'s niche, recent titles and their own angle.',
@@ -787,6 +897,275 @@ app.post('/api/ai/titles', wrap(async (req, res) => {
   const titles = normTitles(o.titles);
   if (!titles.length) throw new HttpError(502, 'The AI answered in a form that could not be read. Try again.');
   res.json({ titles, model: GEMINI_MODEL });
+}));
+
+// Chapters and links come from the creator, never from the AI, so no timestamp or link is ever invented.
+function parseChapters(text) {
+  const rows = [];
+  for (const line of String(text || '').split(/\r?\n/).slice(0, 40)) {
+    const m = line.trim().match(/^(\d{1,2}:\d{2}(?::\d{2})?)\s*[-–—:]?\s*(.{2,80})$/);
+    if (m) rows.push({ t: m[1], label: aiStr(m[2], 80) });
+  }
+  const secs = t => t.split(':').reverse().reduce((a, x, i) => a + Number(x) * Math.pow(60, i), 0);
+  if (rows.length < 3 || secs(rows[0].t) !== 0) return { ok: false, rows: [] };
+  for (let i = 1; i < rows.length; i++) if (secs(rows[i].t) - secs(rows[i - 1].t) < 10) return { ok: false, rows: [] };
+  return { ok: true, rows };
+}
+function parseLinks(text) {
+  const out = [];
+  for (const line of String(text || '').split(/\r?\n/).slice(0, 20)) {
+    const m = line.match(/https:\/\/[^\s<>"']{4,300}/);
+    if (!m) continue;
+    const label = aiStr(line.replace(m[0], '').replace(/[:\-–—\s]+$/, ''), 60);
+    out.push({ label, url: m[0] });
+    if (out.length === 6) break;
+  }
+  return out;
+}
+app.post('/api/ai/description', wrap(async (req, res) => {
+  const b = req.body || {};
+  const title = aiStr(b.title, 150);
+  const about = aiStr(b.about, 1500);
+  if (title.length < 4 && about.length < 10) throw new HttpError(400, 'Add a title or a few notes about the video first.');
+  const kind = b.kind === 'short' ? 'short' : 'long';
+  const cand = [];
+  for (const h of Array.isArray(b.hashtags) ? b.hashtags : []) {
+    const t = String(h && h.tag != null ? h.tag : h || '').replace(/^#/, '').toLowerCase();
+    if (/^[\p{L}\p{N}_]{2,40}$/u.test(t) && !cand.includes(t)) cand.push(t);
+    if (cand.length === 25) break;
+  }
+  const data = {
+    title, notesFromCreator: about, mainKeyword: clean(b.keyword), kind,
+    candidateTrendingHashtags: cand, tagsAlreadyUsed: aiList(b.tags, 15, 40),
+    creatorsOwnPastDescriptions: aiList(b.voice, 3, 500)
+  };
+  const o = await gemini(AI_DESC, [{ text: 'Write the description.\nData:\n' + JSON.stringify(data) }], 3072);
+  const bodyKeep = String(o.description || '').replace(/[<>]/g, '').replace(/#[\p{L}\p{N}_]+/gu, '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim().slice(0, 4000);
+  if (bodyKeep.length < 20) throw new HttpError(502, 'The AI answered in a form that could not be read. Try again.');
+  const tags = [];
+  for (const h of Array.isArray(o.hashtags) ? o.hashtags : []) {
+    const t = String(h || '').replace(/^#/, '').toLowerCase();
+    if (/^[\p{L}\p{N}_]{2,40}$/u.test(t) && !HASH_SKIP.has(t) && !tags.includes(t)) tags.push(t);
+    if (tags.length === 5) break;
+  }
+  const hashtags = tags.map(t => ({ tag: t, trending: cand.includes(t) }));
+  const notes = [];
+  const parts = [bodyKeep];
+  if (b.chapters && String(b.chapters).trim()) {
+    const ch = parseChapters(b.chapters);
+    if (ch.ok) parts.push(ch.rows.map(r => r.t + ' ' + r.label).join('\n'));
+    else notes.push('Chapters were left out. YouTube needs at least 3 lines, the first at 00:00, and each at least 10 seconds apart.');
+  }
+  const links = parseLinks(b.links);
+  if (links.length) parts.push(links.map(l => (l.label ? l.label + ': ' : '') + l.url).join('\n'));
+  if (hashtags.length) parts.push(hashtags.map(h => '#' + h.tag).join(' '));
+  const description = parts.join('\n\n').slice(0, 5000);
+  const skipped = (Array.isArray(o.skipped) ? o.skipped : []).slice(0, 8).map(x => ({ tag: aiStr(x && x.tag, 40).replace(/^#/, ''), why: aiStr(x && x.why, 120) })).filter(x => x.tag);
+  res.json({
+    description, body: bodyKeep, hook: aiStr(o.hook, 300), hashtags, skipped, notes,
+    tags: aiList(o.tags, 8, 40).map(t => t.replace(/[<>#]/g, '')).filter(Boolean),
+    candidatesUsed: cand.length, model: GEMINI_MODEL
+  });
+}));
+
+/* ---------- optimizer: strength scores from what really ranks ---------- */
+// Every score is out of 100 and comes with its parts, so you can see exactly why. The evidence is real: the top ten
+// videos for the keyword (titles, tags, age, channel size) and what people type into YouTube search. The scores
+// estimate how well your text is built for search compared with what ranks today. They are not YouTube's own score
+// and cannot promise a ranking.
+const owords = t => (String(t || '').toLowerCase().match(/[\p{L}\p{N}][\p{L}\p{N}'+#.-]*/gu) || []).map(w => w.replace(/^[-.'+#]+|[-.']+$/g, '')).filter(Boolean);
+const osig = t => owords(t).filter(w => !STOP.has(w) && w.length > 1);
+const opart = (label, got, max, note) => ({ label, got: Math.round(Math.max(0, Math.min(max, got)) * 10) / 10, max, note: note || '' });
+const osum = parts => Math.round(parts.reduce((a, p) => a + p.got, 0));
+const ofrac = (words, set) => (words.length ? words.filter(w => set.has(w)).length / words.length : 0);
+const jacc = (a, b) => { const A = new Set(a), B = new Set(b); let i = 0; for (const x of A) if (B.has(x)) i++; const u = A.size + B.size - i; return u ? i / u : 0; };
+const perc = (arr, p) => { if (!arr.length) return 0; const s = [...arr].sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.max(0, Math.round((s.length - 1) * p)))]; };
+
+function scoreTitle(title, ev) {
+  const t = String(title || '').trim(), tl = t.toLowerCase();
+  const kw = osig(ev.keyword), tw = new Set(osig(t)), kwHit = ofrac(kw, tw);
+  const parts = [];
+  parts.push(opart('Uses your main keyword', 30 * kwHit, 30, kwHit === 1 ? 'Every word of "' + ev.keyword + '" is in the title.' : kwHit > 0 ? 'Only part of "' + ev.keyword + '" is there.' : '"' + ev.keyword + '" is missing.'));
+  const at = tl.indexOf(ev.keyword.toLowerCase());
+  const early = at >= 0 && at <= 40 ? 10 : (kw.some(w => { const i = tl.indexOf(w); return i >= 0 && i <= 40; }) ? 5 : 0);
+  parts.push(opart('Keyword near the start', early, 10, early === 10 ? 'People see it first.' : 'Put the main words early. Only the start shows on small screens.'));
+  let best = 0, bestS = '';
+  for (const sug of ev.searches) { const sw = osig(sug); if (sw.length < 1) continue; const f = ofrac(sw, tw) * Math.min(1, sw.length / 2 + 0.5); if (f > best) { best = f; bestS = sug; } }
+  parts.push(opart('Matches what people search', 20 * best, 20, best >= 0.9 ? 'It contains the real search "' + bestS + '".' : 'It does not use wording from real searches yet.'));
+  const lo = Math.min(30, ev.titleLo), hi = Math.max(70, ev.titleHi), len = t.length;
+  const out = len < lo ? lo - len : len > hi ? len - hi : 0;
+  parts.push(opart('Length', 15 * Math.max(0, 1 - out / 20), 15, out === 0 ? len + ' characters fits what ranks.' : len + ' characters is ' + (len < lo ? 'short' : 'long') + ' next to the ranking titles.'));
+  const mx = ev.topTitles.reduce((a, x) => Math.max(a, jacc(osig(x), [...tw])), 0);
+  parts.push(opart('Stands apart from the top results', 10 * (mx >= 0.9 ? 0 : mx <= 0.6 ? 1 : (0.9 - mx) / 0.3), 10, mx >= 0.75 ? 'It is very close to a title that already ranks.' : 'It is not a copy of a ranking title.'));
+  const caps = (t.match(/\b[A-Z]{4,}\b/g) || []).length, bang = (t.match(/!/g) || []).length, q = (t.match(/\?/g) || []).length;
+  const pen = Math.min(8, caps * 4) + (bang > 1 ? 4 : 0) + (q > 1 ? 3 : 0) + (len > 100 ? 15 : 0);
+  parts.push(opart('Clean and believable', 15 - pen, 15, pen ? 'Shouting words or repeated punctuation can look like bait.' : 'No shouting or repeated punctuation.'));
+  return { score: osum(parts), parts };
+}
+function scoreDescription(desc, ev) {
+  const d = String(desc || ''), dl = d.toLowerCase(), kw = osig(ev.keyword);
+  const first = new Set(osig(dl.slice(0, 150)));
+  const parts = [];
+  const fh = ofrac(kw, first);
+  parts.push(opart('Keyword in the first 150 characters', 25 * fh, 25, fh === 1 ? 'It shows in search before "...more".' : 'Say what the video is, with the main keyword, in the first sentence.'));
+  const len = d.trim().length;
+  parts.push(opart('Enough to read', len > 4800 ? 15 : 20 * Math.min(1, len / 600), 20, len + ' characters. Around 600 or more gives search enough to understand the video.'));
+  const rel = ev.related.slice(0, 25); const dw = new Set(osig(dl));
+  const covered = rel.filter(r => { const rw = osig(r); return rw.length && (dl.includes(r.toLowerCase()) || ofrac(rw, dw) === 1); }).length;
+  parts.push(opart('Covers related searches', 20 * Math.min(4, covered) / 4, 20, covered + ' related phrases appear in the text.'));
+  const hs = (d.match(/(?:^|\s)#[\p{L}\p{N}_]{2,40}/gu) || []).length;
+  parts.push(opart('Hashtags', hs === 0 ? 0 : hs <= 5 ? 10 : hs <= 15 ? 6 : 0, 10, hs === 0 ? 'No hashtags.' : hs > 15 ? 'More than 15: YouTube ignores all of them.' : hs + ' hashtag' + (hs > 1 ? 's' : '') + '.'));
+  const ch = parseChapters(d);
+  parts.push(opart('Chapters', ch.ok ? 10 : (ev.kind === 'short' ? 10 : 0), 10, ch.ok ? ch.rows.length + ' chapters.' : ev.kind === 'short' ? 'Not needed for a Short.' : 'Chapters help viewers and search. They need 3 lines, the first at 00:00.'));
+  const firstLine = (d.split('\n').find(l => l.trim()) || '');
+  parts.push(opart('Starts with words, not a link', /https?:\/\//.test(firstLine) ? 0 : 5, 5, /https?:\/\//.test(firstLine) ? 'The first line is a link.' : 'Good.'));
+  const k = ev.keyword.toLowerCase(), reps = k ? dl.split(k).length - 1 : 0, per = len ? reps / (len / 1000) : 0;
+  parts.push(opart('No keyword stuffing', per <= 6 ? 10 : per >= 12 ? 0 : 10 * (12 - per) / 6, 10, reps + ' mention' + (reps === 1 ? '' : 's') + ' of the keyword.'));
+  return { score: osum(parts), parts };
+}
+function scoreTags(tagsIn, title, desc, ev) {
+  const tags = [...new Set((tagsIn || []).map(x => String(x).toLowerCase().trim()).filter(Boolean))];
+  const kwl = ev.keyword.toLowerCase(), kw = osig(ev.keyword);
+  const parts = [];
+  parts.push(opart('Number of tags', tags.length === 0 ? 0 : tags.length < 5 ? 15 * tags.length / 5 : tags.length <= 15 ? 15 : 10, 15, tags.length + ' tags. Around 5 to 15 is the useful range.'));
+  const exact = tags.some(x => x === kwl), cont = tags.some(x => ofrac(kw, new Set(osig(x))) === 1);
+  parts.push(opart('Has the exact keyword', exact ? 15 : cont ? 10 : 0, 15, exact ? 'Yes.' : cont ? 'A tag contains it. Add the exact phrase too.' : 'Missing.'));
+  const topSet = ev.topTagSet;
+  const used = tags.filter(x => topSet.has(x)).length;
+  parts.push(opart('Used by top-ranking videos', topSet.size ? 20 * (tags.length ? used / tags.length : 0) : 10, 20, topSet.size ? used + ' of your ' + tags.length + ' tags are used by the videos that rank.' : 'No ranking tags to compare with.'));
+  const big = ev.topTags.filter(x => x.count >= 2).slice(0, 5);
+  const got = big.filter(x => tags.includes(x.tag)).length;
+  parts.push(opart('Covers the most-used tags', big.length ? 10 * got / big.length : 5, 10, big.length ? got + ' of the ' + big.length + ' most-used tags are included.' : 'No tag is shared by two ranking videos.'));
+  const longT = tags.filter(x => x.split(/\s+/).length >= 3).length, shortT = tags.filter(x => x.split(/\s+/).length <= 2).length;
+  parts.push(opart('Mix of short and long phrases', (longT >= 2 ? 5 : longT ? 2.5 : 0) + (shortT >= 2 ? 5 : shortT ? 2.5 : 0), 10, longT + ' long phrases, ' + shortT + ' short.'));
+  const sm = tags.filter(x => ev.searches.some(sg => sg === x || sg.includes(x) && x.split(/\s+/).length >= 2)).length;
+  parts.push(opart('Matches real searches', 10 * Math.min(3, sm) / 3, 10, sm + ' tags match what people type.'));
+  const chars = tags.join(',').length;
+  parts.push(opart('Within 500 characters', chars <= 500 ? 5 : 0, 5, chars + ' characters.'));
+  parts.push(opart('No repeats', (tagsIn || []).length === tags.length ? 5 : 0, 5, (tagsIn || []).length === tags.length ? 'No repeats.' : 'Some tags repeat.'));
+  const known = new Set([...osig(title), ...osig(desc).slice(0, 80), ...kw, ...ev.topTagWords]);
+  const off = tags.filter(x => !osig(x).some(w => known.has(w))).length;
+  parts.push(opart('On topic', off <= 1 ? 10 : off === 2 ? 6 : off === 3 ? 2 : 0, 10, off + ' tag' + (off === 1 ? '' : 's') + ' share no words with the title, description or ranking videos.'));
+  return { score: osum(parts), parts };
+}
+const blendScore = (evidence, ai) => (Number.isFinite(Number(ai)) && ai !== null && ai !== '' ? Math.round(0.55 * evidence + 0.45 * Math.max(0, Math.min(100, Number(ai)))) : evidence);
+
+// Tags built from what ranks and what people search, so they are real, not invented.
+function buildTags(ev, title, aiTags) {
+  const kw = ev.keyword.toLowerCase(), kws = osig(kw), tw = new Set([...osig(title), ...kws]);
+  const supported = x => ev.topTagSet.has(x) || ev.searches.some(sg => sg === x) || (kws.length && ofrac(kws, new Set(osig(x))) === 1);
+  const onTopic = x => osig(x).some(w => tw.has(w));
+  const pool = [{ t: kw, ai: false }];
+  for (const t of aiTags) pool.push({ t: String(t).toLowerCase().replace(/[<>#]/g, '').replace(/\s+/g, ' ').trim(), ai: true });
+  for (const x of ev.topTags) if (onTopic(x.tag)) pool.push({ t: x.tag, ai: false });
+  for (const sg of ev.searches) if (sg.split(/\s+/).length >= 2 && onTopic(sg)) pool.push({ t: sg, ai: false });
+  const out = []; let chars = 0, unsupportedAi = 0;
+  for (const c of pool) {
+    const t = c.t;
+    if (!t || t.length > 40 || out.includes(t) || out.length >= 15) continue;
+    if (chars + t.length + 1 > 450) continue;
+    const sup = supported(t);
+    if (!sup) { if (!c.ai || unsupportedAi >= 3 || !onTopic(t)) continue; unsupportedAi++; }
+    out.push(t); chars += t.length + 1;
+  }
+  return out;
+}
+
+const AI_OPT = [
+  'TASK: optimize',
+  'You are a YouTube search editor. A creator wants the best title, description and tags for ONE video, so it can be found and clicked. You get the current text, their main keyword, and REAL evidence: the top ranking videos for that keyword (titles, most-used tags) and phrases people actually search.',
+  'Think from the actual words. Do not fill a template. Fit the video and its audience. Keep the promise honest and do not claim anything the current text does not support.',
+  '',
+  'Titles: write 4 alternatives with clearly different grammar and sentence shapes, each under 80 characters, each keeping the real subject of the video. Work the main keyword in naturally and early if it fits, and use wording people search for. Never copy a ranking title.',
+  'Description: write the body only. The first one or two sentences (about 150 characters) say what the video is and who it is for, using the main keyword once if natural. Then a few sentences of real substance in the creator\'s voice. No keyword stuffing. Do NOT write timestamps, chapters, links or hashtags (the app keeps the creator\'s own chapters and links, and adds your hashtags). A Short needs only two or three short lines.',
+  'Hashtags: choose 3 to 5 that genuinely fit, lowercase, no # sign, one word each. Prefer the candidate trending hashtags when they fit, and skip the ones that do not.',
+  'Tags: suggest up to 12 search phrases people would type. Prefer phrases from the evidence.',
+  'Also rate the CURRENT title, description and tags from 0 to 100 on how well they would be found and clicked for this keyword. Be honest: most real text lands between 30 and 80. Give the one or two biggest problems for each, quoting the words that cause them.',
+  'Score each suggested title and the suggested description from 0 to 100 the same way.',
+  AI_COMMON_STYLE.replace('no hashtags, ', ''),
+  '',
+  'Reply with JSON only: {"current":{"title":{"score":n,"problems":["..."]},"description":{"score":n,"problems":["..."]},"tags":{"score":n,"problems":["..."]}},"titles":[{"title":"...","why":"one short sentence","score":n}],"description":{"body":"...","hook":"first two sentences","hashtags":["..."],"score":n},"tags":["..."]}'
+].join('\n');
+
+app.post('/api/optimize', wrap(async (req, res) => {
+  const b = req.body || {};
+  const title = aiStr(b.title, 150);
+  if (title.length < 4) throw new HttpError(400, 'Add the video title first.');
+  const desc = String(b.description || '').replace(/[<>]/g, '').slice(0, 5000);
+  const tagsIn = aiList(b.tags, 40, 60).map(x => x.toLowerCase());
+  const kind = b.kind === 'short' ? 'short' : 'long';
+  const region = regionOf(b.region);
+  const keyword = (clean(b.keyword) || tagsIn[0] || osig(title).slice(0, 3).join(' ') || title).toLowerCase().slice(0, 80);
+  const [k, sugg] = await Promise.all([keywordResearch(keyword, region), loadSuggestions(keyword, region).catch(() => [])]);
+  const lens = (k.results || []).map(r => r.title.length);
+  const topTags = (k.topTags || []).map(x => ({ tag: x.tag, count: x.count }));
+  const ev = {
+    keyword, kind, searches: sugg.slice(0, 40), topTitles: (k.results || []).map(r => r.title), topTags,
+    topTagSet: new Set(topTags.map(x => x.tag)), topTagWords: topTags.flatMap(x => osig(x.tag)),
+    related: [...sugg.slice(0, 15), ...topTags.slice(0, 10).map(x => x.tag)],
+    titleLo: lens.length ? perc(lens, 0.1) : 30, titleHi: lens.length ? perc(lens, 0.9) : 70
+  };
+  const cur = { title: scoreTitle(title, ev), description: scoreDescription(desc, ev), tags: scoreTags(tagsIn, title, desc, ev) };
+  // The AI step is optional. If it is off or fails, the real-evidence scores and the evidence-based tags still come back.
+  let ai = null, aiNote = '';
+  if (!GEMINI_KEY) aiNote = 'The AI is not switched on, so no new title or description is written. Add the free GEMINI_API_KEY to get them.';
+  else {
+    const data = {
+      mainKeyword: keyword, kind, creatorTitle: title, creatorDescription: desc.slice(0, 1800), creatorTags: tagsIn.slice(0, 25),
+      rankingTitles: ev.topTitles, mostUsedTagsByRankingVideos: topTags.slice(0, 25), phrasesPeopleSearch: ev.searches.slice(0, 25),
+      candidateTrendingHashtags: aiList(b.hashtags, 25, 40).map(x => x.replace(/^#/, '').toLowerCase()), year: new Date().getFullYear()
+    };
+    try { ai = await gemini(AI_OPT, [{ text: 'Optimize this video.\nData:\n' + JSON.stringify(data) }], 4096); }
+    catch (e) { if (e instanceof HttpError) aiNote = e.message; else throw e; }
+  }
+  const aiCur = (ai && ai.current) || {};
+  const out = {
+    keyword, region, kind, aiNote,
+    evidence: { topTitles: ev.topTitles.slice(0, 10), topTags: topTags.slice(0, 15), searches: ev.searches.slice(0, 15), summary: k.summary || null },
+    current: {
+      title: { score: blendScore(cur.title.score, aiCur.title && aiCur.title.score), evidenceScore: cur.title.score, parts: cur.title.parts, problems: aiList(aiCur.title && aiCur.title.problems, 3, 220) },
+      description: { score: blendScore(cur.description.score, aiCur.description && aiCur.description.score), evidenceScore: cur.description.score, parts: cur.description.parts, problems: aiList(aiCur.description && aiCur.description.problems, 3, 220) },
+      tags: { score: cur.tags.score, evidenceScore: cur.tags.score, parts: cur.tags.parts, problems: aiList(aiCur.tags && aiCur.tags.problems, 3, 220) }
+    },
+    suggested: { titles: [], description: null, tags: null }, basis: ai ? 'blend' : 'evidence'
+  };
+  // Suggested titles
+  if (ai && Array.isArray(ai.titles)) {
+    const raw = new Map(ai.titles.map(x => [String(x && x.title || '').replace(/\s+/g, ' ').trim().toLowerCase(), x && x.score]));
+    out.suggested.titles = normTitles(ai.titles, 5).map(t => { const sc = scoreTitle(t.title, ev); return { title: t.title, why: t.why, score: blendScore(sc.score, raw.get(t.title.toLowerCase())), evidenceScore: sc.score, parts: sc.parts }; })
+      .sort((a, c) => c.score - a.score);
+  }
+  const bestTitle = out.suggested.titles.length && out.suggested.titles[0].score > out.current.title.score ? out.suggested.titles[0].title : title;
+  // Suggested tags: from the evidence, plus the AI's phrases that the evidence supports.
+  const tagList = buildTags(ev, bestTitle, ai ? aiList(ai.tags, 15, 40) : []);
+  const ts = scoreTags(tagList, bestTitle, desc, ev);
+  out.suggested.tags = { list: tagList, supported: tagList.map(x => ev.topTagSet.has(x) || ev.searches.includes(x)), score: ts.score, evidenceScore: ts.score, parts: ts.parts };
+  // Suggested description: AI body + your own chapters and links, kept exactly + hashtags.
+  if (ai && ai.description && typeof ai.description === 'object') {
+    const body = String(ai.description.body || '').replace(/[<>]/g, '').replace(/#[\p{L}\p{N}_]+/gu, '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim().slice(0, 4000);
+    if (body.length >= 20) {
+      const parts = [body];
+      const lines = desc.split(/\r?\n/);
+      const chap = parseChapters(lines.filter(l => /^\s*\d{1,2}:\d{2}/.test(l)).join('\n'));
+      if (chap.ok) parts.push(chap.rows.map(r => r.t + ' ' + r.label).join('\n'));
+      const links = lines.filter(l => /https:\/\//.test(l)).map(l => l.trim()).slice(0, 8);
+      if (links.length) parts.push(links.join('\n'));
+      const cand = new Set(aiList(b.hashtags, 25, 40).map(x => x.replace(/^#/, '').toLowerCase()));
+      const tg = [];
+      for (const h of Array.isArray(ai.description.hashtags) ? ai.description.hashtags : []) { const t = String(h || '').replace(/^#/, '').toLowerCase(); if (/^[\p{L}\p{N}_]{2,40}$/u.test(t) && !HASH_SKIP.has(t) && !tg.includes(t)) tg.push(t); if (tg.length === 5) break; }
+      if (tg.length) parts.push(tg.map(t => '#' + t).join(' '));
+      const text = parts.join('\n\n').slice(0, 5000);
+      const sd = scoreDescription(text, ev);
+      out.suggested.description = { text, hook: aiStr(ai.description.hook, 300), hashtags: tg.map(t => ({ tag: t, trending: cand.has(t) })), score: blendScore(sd.score, ai.description.score), evidenceScore: sd.score, parts: sd.parts };
+    }
+  }
+  const pick = (sug, curr) => (sug && sug.score > curr.score ? sug.score : curr.score);
+  const w = { title: 0.4, description: 0.3, tags: 0.3 };
+  out.overall = {
+    current: Math.round(out.current.title.score * w.title + out.current.description.score * w.description + out.current.tags.score * w.tags),
+    suggested: Math.round(pick(out.suggested.titles[0], out.current.title) * w.title + pick(out.suggested.description, out.current.description) * w.description + pick(out.suggested.tags, out.current.tags) * w.tags)
+  };
+  res.json(out);
 }));
 
 app.post('/api/ai/judge', wrap(async (req, res) => {
@@ -912,9 +1291,10 @@ app.get('/api/my/videos', wrap(async (req, res) => {
   const ids = (pl.items || []).map(i => i.contentDetails.videoId);
   let videos = [];
   if (ids.length) {
-    const v = await ytAuth('videos', { part: 'snippet,statistics,status', id: ids.join(',') }, 1, tok);
+    const v = await ytAuth('videos', { part: 'snippet,statistics,status,contentDetails', id: ids.join(',') }, 1, tok);
     const byId = Object.fromEntries((v.items || []).map(i => [i.id, i]));
     videos = ids.map(id => byId[id]).filter(Boolean).map(i => ({
+      durationSec: isoSecs(i.contentDetails && i.contentDetails.duration), short: isoSecs(i.contentDetails && i.contentDetails.duration) > 0 && isoSecs(i.contentDetails && i.contentDetails.duration) <= SHORT_MAX,
       id: i.id, title: i.snippet.title, description: i.snippet.description || '', tags: i.snippet.tags || [],
       categoryId: i.snippet.categoryId, publishedAt: i.snippet.publishedAt, privacy: (i.status && i.status.privacyStatus) || 'public',
       views: Number(i.statistics.viewCount || 0), likes: Number(i.statistics.likeCount || 0), comments: Number(i.statistics.commentCount || 0),
@@ -1042,6 +1422,118 @@ app.get('/api/my/analytics', wrap(async (req, res) => {
   res.json(out);
 }));
 
+
+/* ---------- video doctor: why is one video doing what it is doing ---------- */
+const SRC_LABEL = {
+  YT_SEARCH: 'YouTube search', RELATED_VIDEO: 'Suggested videos', SUBSCRIBER: 'Home and subscriptions feed', YT_CHANNEL: 'Channel pages',
+  NOTIFICATION: 'Notifications', EXT_URL: 'Other websites', NO_LINK_OTHER: 'Direct or unknown', PLAYLIST: 'Playlists', SHORTS: 'Shorts feed',
+  YT_OTHER_PAGE: 'Other YouTube pages', ADVERTISING: 'Ads', END_SCREEN: 'End screens', HASHTAGS: 'Hashtag pages', LIVE_REDIRECT: 'Live redirects'
+};
+const srcLabel = k => SRC_LABEL[k] || String(k || 'Other').toLowerCase().replace(/_/g, ' ').replace(/^./, c => c.toUpperCase());
+const r1 = n => Math.round(n * 10) / 10;
+// Pure: turns one video's numbers, and your channel's usual numbers, into plain findings. No AI, no guessing.
+function diagnose(d) {
+  const f = [], add = (level, title, detail, action) => f.push({ level, title, detail, action: action || null });
+  const t = d.totals || {}, b = d.base || {}, views = Number(t.views) || 0, age = Number(d.ageDays) || 0;
+  if (age < 3) {
+    add('info', 'Too new to judge', "YouTube's numbers run about 2 days behind. Check again in a few days.");
+    return { findings: f, headline: 'This video is too new to judge. Check again in a few days.' };
+  }
+  if (views < 50) add('info', 'Very few views so far', 'With fewer than 50 views, the numbers below can swing a lot, so treat them as hints.');
+  const avp = Number(t.averageViewPercentage);
+  if (Number.isFinite(avp) && b.avp > 0 && views >= 20) {
+    const ratio = avp / b.avp;
+    if (ratio < 0.8) add('bad', 'Viewers leave earlier than on your other videos', `On average ${r1(avp)}% of this video is watched, against ${r1(b.avp)}% across your channel. Look at the first 30 seconds: say what the video delivers straight away, and cut anything that does not earn its place.`, 'title');
+    else if (ratio > 1.15) add('good', 'People stay longer than usual', `${r1(avp)}% of this video is watched on average, against ${r1(b.avp)}% across your channel. Whatever you did in this video's structure is worth repeating.`);
+    else add('info', 'Watch time is about normal for your channel', `${r1(avp)}% watched on average, against ${r1(b.avp)}% across your channel.`);
+  }
+  if (d.ctr && Number.isFinite(Number(d.ctr.rate)) && d.ctr.impressions >= 100) {
+    const v = Number(d.ctr.rate);
+    if (b.ctr > 0 && v / b.ctr < 0.75) add('bad', 'Few people click when they see it', `${r1(v)}% of impressions turn into views, against ${r1(b.ctr)}% across your channel. The title and thumbnail are the first thing to test.`, 'thumb');
+    else if (b.ctr > 0 && v / b.ctr > 1.25) add('good', 'The title and thumbnail get clicked', `${r1(v)}% of impressions turn into views, against ${r1(b.ctr)}% across your channel.`);
+    else add('info', 'Click-through is about normal', `${r1(v)}% of impressions turn into views` + (b.ctr > 0 ? `, against ${r1(b.ctr)}% across your channel.` : '.'));
+  } else if (!d.ctr) {
+    add('info', 'Click-through rate is not available for this video', 'YouTube only gives it for videos with enough impressions. YouTube Studio, under Reach, may show more.');
+  }
+  const tr = (d.traffic || []).filter(x => Number(x.views) > 0), total = tr.reduce((a, x) => a + Number(x.views), 0);
+  if (total > 0) {
+    const top = tr[0], search = tr.find(x => x.source === 'YT_SEARCH'), share = search ? Number(search.views) / total : 0;
+    if (age >= 14 && views >= 100 && share < 0.1) add('warn', 'Search brings very few viewers', `Only ${Math.round(share * 100)}% of views come from YouTube search. The title, description and tags may not match what people type.`, 'optimize');
+    else if (share >= 0.35) add('good', 'Search is working for this video', `${Math.round(share * 100)}% of views come from YouTube search.`);
+    add('info', `Most views come from ${srcLabel(top.source).toLowerCase()}`, `${Math.round(Number(top.views) / total * 100)}% of the views in this period.`);
+  }
+  const dly = (d.daily || []).map(x => Number(x.views) || 0);
+  if (d.dailyFromPublish && age >= 14 && dly.length >= 14) {
+    const first7 = dly.slice(0, 7).reduce((a, x) => a + x, 0), last7 = dly.slice(-7).reduce((a, x) => a + x, 0);
+    if (first7 >= 20) {
+      const ratio = last7 / first7;
+      if (ratio < 0.1) add('warn', 'Views have mostly stopped', `The last 7 days brought ${last7.toLocaleString('en-US')} views, against ${first7.toLocaleString('en-US')} in the first 7 days. Fresh packaging (a new title or thumbnail) is the cheapest way to restart it.`, 'optimize');
+      else if (ratio >= 0.5) add('good', 'Still earning views weeks later', `The last 7 days brought ${last7.toLocaleString('en-US')} views, against ${first7.toLocaleString('en-US')} in the first 7 days. Videos like this are worth linking from new ones.`);
+    }
+    const last3 = dly.slice(-3), prior = dly.slice(-10, -3);
+    if (prior.length >= 5) {
+      const pa = prior.reduce((a, x) => a + x, 0) / prior.length, la = last3.reduce((a, x) => a + x, 0) / last3.length;
+      if (pa >= 3 && la >= 2 * pa) add('good', 'Picking up right now', `The last 3 days average ${Math.round(la).toLocaleString('en-US')} views a day, against ${Math.round(pa).toLocaleString('en-US')} before. Reply to comments and consider a follow-up video while it is moving.`);
+    }
+  }
+  const sp = views > 0 ? Number(t.subscribersGained || 0) / views * 1000 : 0;
+  if (views >= 300 && b.subsPer1k > 0) {
+    if (sp / b.subsPer1k < 0.6) add('warn', 'Few viewers subscribe', `${r1(sp)} new subscribers for every 1,000 views, against ${r1(b.subsPer1k)} across your channel. Say once, at the best moment in the video, why they should subscribe.`);
+    else if (sp / b.subsPer1k > 1.3) add('good', 'This video turns viewers into subscribers', `${r1(sp)} new subscribers for every 1,000 views, against ${r1(b.subsPer1k)} across your channel.`);
+  }
+  const order = { bad: 0, warn: 1, info: 2, good: 3 };
+  f.sort((a, c) => order[a.level] - order[c.level]);
+  const first = f.find(x => x.level === 'bad') || f.find(x => x.level === 'warn');
+  const headline = first ? 'Fix first: ' + first.title.charAt(0).toLowerCase() + first.title.slice(1) + '.' : 'No big problems found. Compare it with your best videos to see what to repeat.';
+  return { findings: f, headline };
+}
+app.get('/api/my/doctor', wrap(async (req, res) => {
+  needSignIn(req);
+  const id = String(req.query.id || '');
+  if (!/^[\w-]{6,20}$/.test(id)) throw new HttpError(400, 'Pick one of your videos first.');
+  const { tok, s, item } = await myChannelItem(req, res);
+  const out = await cached('doc:' + sha(s.rt) + ':' + id, 30 * 6e4, async () => {
+    const v = await ytAuth('videos', { part: 'snippet,statistics,contentDetails', id }, 1, tok);
+    const vid = (v.items || [])[0];
+    if (!vid) throw new HttpError(404, 'That video was not found.');
+    if (vid.snippet.channelId !== item.id) throw new HttpError(403, 'That video is not on your channel.');
+    const pub = Date.parse(vid.snippet.publishedAt), ageDays = Math.max(0, Math.floor((Date.now() - pub) / 864e5));
+    const dur = isoSecs(vid.contentDetails && vid.contentDetails.duration);
+    const end = isoDate(Date.now() - 864e5), start = isoDate(Math.max(pub, Date.now() - 400 * 864e5)), start90 = isoDate(Date.now() - 90 * 864e5);
+    const flt = { filters: 'video==' + id };
+    const [tot, daily, traffic, ctr, cb, cc] = await Promise.allSettled([
+      report(tok, { ...flt, startDate: start, endDate: end, metrics: 'views,estimatedMinutesWatched,averageViewDuration,averageViewPercentage,subscribersGained,likes,comments' }),
+      report(tok, { ...flt, startDate: start, endDate: end, dimensions: 'day', sort: 'day', metrics: 'views' }),
+      report(tok, { ...flt, startDate: start, endDate: end, dimensions: 'insightTrafficSourceType', sort: '-views', metrics: 'views' }),
+      report(tok, { ...flt, startDate: start, endDate: end, metrics: 'impressions,impressionsClickThroughRate' }),
+      report(tok, { startDate: start90, endDate: end, metrics: 'views,averageViewPercentage,subscribersGained' }),
+      report(tok, { startDate: start90, endDate: end, metrics: 'impressions,impressionsClickThroughRate' })
+    ]);
+    if (tot.status === 'rejected') throw tot.reason;
+    const ok = x => (x.status === 'fulfilled' ? x.value : []);
+    const totals = ok(tot)[0] || {}, cbase = ok(cb)[0] || {}, ccr = ok(cc)[0] || {}, vc = ok(ctr)[0] || null;
+    const base = {
+      avp: Number(cbase.averageViewPercentage) || 0, ctr: Number(ccr.impressionsClickThroughRate) || 0,
+      subsPer1k: Number(cbase.views) > 0 ? Number(cbase.subscribersGained || 0) / Number(cbase.views) * 1000 : 0
+    };
+    const dly = ok(daily).map(r => ({ day: r.day, views: Number(r.views) || 0 }));
+    const tr = ok(traffic).map(r => ({ source: r.insightTrafficSourceType, label: srcLabel(r.insightTrafficSourceType), views: Number(r.views) || 0 }));
+    const trTotal = tr.reduce((a, x) => a + x.views, 0);
+    const d = diagnose({
+      ageDays, totals, base, daily: dly, dailyFromPublish: pub >= Date.now() - 400 * 864e5, traffic: tr,
+      ctr: vc && vc.impressions ? { impressions: Number(vc.impressions), rate: Number(vc.impressionsClickThroughRate) } : null
+    });
+    return {
+      video: { id, title: vid.snippet.title, publishedAt: vid.snippet.publishedAt, ageDays, short: dur > 0 && dur <= SHORT_MAX, views: Number(vid.statistics.viewCount || 0) },
+      totals: { views: Number(totals.views) || 0, averageViewPercentage: Number(totals.averageViewPercentage) || 0, averageViewDuration: Number(totals.averageViewDuration) || 0, subscribersGained: Number(totals.subscribersGained) || 0, likes: Number(totals.likes) || 0, comments: Number(totals.comments) || 0 },
+      ctr: vc && vc.impressions ? { impressions: Number(vc.impressions), rate: Number(vc.impressionsClickThroughRate) } : null,
+      base, daily: dly, traffic: tr.map(x => ({ ...x, share: trTotal ? x.views / trTotal : 0 })),
+      findings: d.findings, headline: d.headline, range: { start, end }
+    };
+  });
+  res.json(out);
+}));
+
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found.' }));
 app.use((err, req, res, next) => {
   if (err.type === 'entity.too.large') return res.status(413).json({ error: 'That image or text is too large.' });
@@ -1052,7 +1544,7 @@ app.use((err, req, res, next) => {
 });
 
 module.exports = app;
-module.exports._test = { nicheTerms, seal, unseal };
+module.exports._test = { diagnose, nicheTerms, seal, unseal, scoreTitle, scoreDescription, scoreTags, buildTags, blendScore };
 if (require.main === module) {
   app.listen(PORT, () => {
     console.log('Creator Desk is running at http://localhost:' + PORT);
