@@ -7,8 +7,8 @@ Your own YouTube growth toolkit, with live data and control of your channel.
 - **Home:** your subscribers, views, watch time, click-through rate, traffic sources, top videos, best time to post, and a plain-language channel coach.
 - **Research:** keyword research for any country, with views per hour and per minute, a tag builder, a score for every top-10 thumbnail, and how old the top videos are (old videos that still rank are a sign of a gap). The **keyword explorer** lists a hundred or more related searches for free, and you can score up to five of them to see which are the easiest to win.
 - **Trending:** what is moving in any country or category, in three views: **Right now**, **Last hour** and **Last 24 hours**. It shows fast-rising videos, rising keywords, **trending hashtags**, hidden gems from small channels, and the best day and hour to post. Every video is marked **Short** or **Long**, and you can filter the lists. Tick "Update automatically" to refresh while the page is open.
-- **Create:** a title lab, a thumbnail designer, video ideas, **Optimize** (see below), a **description writer**, a **script writer**, and **Remix a winner**. The script writer writes a full spoken script (hook, sections with visuals and on-screen text, ending, thumbnail idea and titles). Give it your own idea, or choose **From trending** and it picks one idea that suits your niche from what is rising, and says why. Facts it was not given are marked CHECK for you to confirm, and it never invents statistics or quotes.
-- **Manage:** edit a video's title, description, tags and thumbnail on YouTube, check how a video will show in search, score its thumbnail, and reply to comments. Comments can be turned into video ideas. **Check the video itself** sends the video (public, up to 45 minutes) to the AI together with YouTube's audience-retention curve. It reports what is wrong inside the video: the first 30 seconds, whether it delivers the title, pacing, sound and visuals, the ending, and the exact moments where viewers left or rewatched, each with a fix. If the video is private or too long, paste what you say in it and it works from the text. **Diagnose this video** reads your own analytics for one video and compares it with your channel's usual numbers: how much of it people watch, how often they click it, how much comes from search, whether views have stopped or are picking up, and how many viewers subscribe. It lists the biggest problem first, and each one has a button that opens the fitting tool. The **Audit** tab checks all your videos at once, lists the weakest first, and flags pairs of videos that chase the same search.
+- **Create:** a title lab, a thumbnail designer, video ideas, **Optimize** (see below), a **description writer**, and **Remix a winner**.
+- **Manage:** edit a video's title, description, tags and thumbnail on YouTube, check how a video will show in search, score its thumbnail, and reply to comments. Comments can be turned into video ideas. **Diagnose this video** reads your own analytics for one video and compares it with your channel's usual numbers: how much of it people watch, how often they click it, how much comes from search, whether views have stopped or are picking up, and how many viewers subscribe. It lists the biggest problem first, and each one has a button that opens the fitting tool. The **Audit** tab checks all your videos at once, lists the weakest first, and flags pairs of videos that chase the same search.
 - **Rivals:** finds channels like yours by itself, shows their recent uploads and how fast each one is moving.
 - **Settings:** your default country, which Trending view opens first, a check of what is connected (sign-in, YouTube key, analytics, AI), and a button to clear what the app saved in your browser.
 
@@ -129,8 +129,6 @@ You get 10,000 free units a day. The top of the app shows how many you have used
 | Optimize a title, description and tags | about 101 and 1 AI request (saved for 12 hours, so a repeat is free) |
 | Audit all my videos | about 5 to 8 |
 | Diagnose one video | 1 (saved for 30 minutes) |
-| Write a script | 0, or about 100 if it looks at what ranks. 1 AI request |
-| Check the video itself | 1 AI request (saved for 6 hours). A 10-minute video uses a lot of the free Gemini allowance, so expect only a handful a day |
 | Trending, Last hour or Last 24 hours | about 101 |
 | Find rivals | about 301 |
 | Trending (everything) | 1 |
@@ -155,7 +153,6 @@ Results are remembered for a while, so repeating a search costs nothing. Automat
 - **Titles:** without the AI key, the Title lab shows basic mechanical checks and what wins in your niche. With the key, it writes titles and judges them (Part D).
 - **Country:** set your default in Settings. It is used by Research, Optimize and Trending, and the app remembers it in your browser.
 - **Last hour and Last 24 hours:** these show new uploads in that time ranked by views so far. YouTube does not let apps list older videos that are suddenly taking off, so a video from last week will not appear here. Numbers in the last hour are small and change fast.
-- **Check the video itself:** this depends on Google's Gemini being able to open a YouTube link, which I could not test from my side. If it fails you will see a clear message, and pasting the text works as a fallback. Times can be off by a few seconds, and the reasons given for viewers leaving are informed guesses.
 - **Diagnose this video:** it needs a video that is at least 3 days old, because YouTube's numbers run about 2 days behind. Click-through rate shows only when YouTube provides it. It compares with your last 90 days, so a channel with little history gets weaker comparisons. It shows what happened. It does not promise that a fix will work.
 - **Strength scores (1 to 100):** each score is split into parts you can open, so you can see what to fix. They compare your text with what ranks today. They are not YouTube's own score.
 - **Thumbnail designer:** it works fully in your browser. The best look is a PNG of your face with the background removed. Any free background remover makes one.
@@ -165,3 +162,42 @@ Results are remembered for a while, so repeating a search costs nothing. Automat
 - **Several channels:** the app uses the channel you pick on Google's sign-in screen.
 - **Changing `SESSION_SECRET`:** this signs everyone out. Sign in again.
 - **Free Render plan:** the app sleeps when idle, so the first load takes about a minute.
+
+## Part E. Save your work permanently (new, about 5 minutes)
+
+Render's free plan wipes the server's files on every restart, so projects, ideas, scripts and plans need a database outside Render.
+
+1. Create a free account at neon.com and make a project.
+2. Copy the connection string (it starts with `postgresql://`).
+3. In Render open your service, then **Environment**, and add `DATABASE_URL` with that string. Do not put it on GitHub.
+4. Redeploy. The tables are created automatically. Settings then shows "Saved permanently".
+
+Without `DATABASE_URL` the app still works, but everything you create is kept in memory and is lost when the server restarts. A banner says so.
+
+## What is new in this version
+
+- **Niche**: reads your real videos and writes a channel profile you can correct. Every other feature uses it.
+- **Ideas**: ideas grounded in your profile, real YouTube search suggestions, optionally the videos that already rank, and your tracked rivals. Anything too close to your past videos, saved, rejected or earlier ideas is filtered out (by meaning when the embedding model is available, by word overlap otherwise).
+- **Video Studio**: research (Google Search grounded), script sized to the length you choose, a continuity bible, scene by scene prompts you can edit, reorder and regenerate, then titles, description and tags written from the real script.
+- **Thumbnails**: concepts, real AI image generation, plain-language edits, 1280x720 export under 2 MB, and (with your approval) setting a thumbnail on a live video.
+- **Planner**: board from idea to published, plus a suggested week or month.
+- **Assistant**: one assistant that answers from your saved workspace and can open tools or start projects.
+- **Home, Explain my numbers**: the AI reads the figures already on the page and quotes them as evidence.
+
+### Optional settings (Render, Environment)
+
+| Name | What it does | Default |
+| --- | --- | --- |
+| `IMAGE_MODEL` | Gemini image model used for thumbnails | `gemini-2.5-flash-image` |
+| `IMAGE_DAILY` | Image generations allowed per day on this server | 30 |
+| `EMBED_MODEL` | Model that compares ideas by meaning | `gemini-embedding-001` |
+| `DEDUP_COSINE` | How alike two ideas must be to count as duplicates | 0.86 |
+| `AI_PER_MIN`, `AI_DAILY` | Server-side caps on AI requests | 8, 300 |
+
+Google decides which models your free key may use and how many requests it gets. If a model name stops working, the app shows Google's message; set a current model name in the table above.
+
+### Honest limits
+
+- No video generation service is connected, so Video Studio produces prompts, not video.
+- AI scores and assessments are judgements, never predictions of views or ranking.
+- Search volume and keyword difficulty are not shown, because no reliable free source exists.

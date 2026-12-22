@@ -232,6 +232,13 @@ app.get(['/', '/index.html'], (req, res, next) => {
   res.sendFile(pageFile);
 });
 
+const clientFile = path.join(__dirname, 'studio-client.js');
+app.get('/studio-client.js', (req, res, next) => {
+  if (!fs.existsSync(clientFile)) return next();
+  res.set('Cache-Control', 'no-cache');
+  res.type('application/javascript').sendFile(clientFile);
+});
+
 /* ---------- API gate ---------- */
 app.use('/api', express.json({ limit: '4mb' }));
 app.use('/api', (req, res, next) => {
@@ -623,27 +630,35 @@ function trendHashtags(vids) {
 }
 
 // What is hot on YouTube right now in one country (1 quota unit).
-const trendNow = (region, cat) => cached('t:' + region + ':' + cat, 30 * 6e4, async () => {
-  const r = await yt('videos', { part: 'snippet,statistics,contentDetails', chart: 'mostPopular', regionCode: region, videoCategoryId: cat, maxResults: '50' }, 1);
-  const now = Date.now();
-  const vids = (r.items || []).map(i => shapeTrend(i, now));
-  return {
-    region, cat, fetchedAt: now, facts: trendFacts(vids), keywords: trendKeywords(vids, []), hashtags: trendHashtags(vids),
-    rising: [...vids].sort((a, b) => b.vph - a.vph).slice(0, 15).map(strip)
-  };
-});
 app.get('/api/trending', wrap(async (req, res) => {
   const region = String(req.query.region || 'US').toUpperCase();
   if (!/^[A-Z]{2}$/.test(region)) throw new HttpError(400, 'Pick a country.');
   const cat = String(req.query.cat || '');
   if (cat && !CATS[cat]) throw new HttpError(400, 'Pick a category from the list.');
-  res.json(await trendNow(region, cat));
+  const out = await cached('t:' + region + ':' + cat, 30 * 6e4, async () => {
+    const r = await yt('videos', { part: 'snippet,statistics,contentDetails', chart: 'mostPopular', regionCode: region, videoCategoryId: cat, maxResults: '50' }, 1);
+    const now = Date.now();
+    const vids = (r.items || []).map(i => shapeTrend(i, now));
+    return {
+      region, cat, fetchedAt: now, facts: trendFacts(vids), keywords: trendKeywords(vids, []), hashtags: trendHashtags(vids),
+      rising: [...vids].sort((a, b) => b.vph - a.vph).slice(0, 15).map(strip)
+    };
+  });
+  res.json(out);
 }));
 
 // Videos that went up in the last hour or the last 24 hours, with the most views so far (about 101 quota units).
 // YouTube cannot list older videos that are suddenly surging, so this shows what is rising among NEW uploads.
 const WINDOWS = { '1h': { hours: 1, minH: 0.25, ttl: 10 * 6e4 }, '24h': { hours: 24, minH: 1, ttl: 30 * 6e4 } };
-const trendWin = (win, region, cat, q) => { const w = WINDOWS[win]; return cached('tw:' + win + ':' + region + ':' + cat + ':' + q.toLowerCase(), w.ttl, async () => {
+app.get('/api/trending/window', wrap(async (req, res) => {
+  const w = WINDOWS[String(req.query.window || '')];
+  if (!w) throw new HttpError(400, 'Choose the last hour or the last 24 hours.');
+  const region = regionOf(req.query.region) || 'US';
+  const cat = String(req.query.cat || '');
+  if (cat && !CATS[cat]) throw new HttpError(400, 'Pick a category from the list.');
+  const q = clean(req.query.q);
+  const win = String(req.query.window);
+  const out = await cached('tw:' + win + ':' + region + ':' + cat + ':' + q.toLowerCase(), w.ttl, async () => {
     const now = Date.now();
     const s = await yt('search', Object.assign({ part: 'snippet', type: 'video', order: 'viewCount', publishedAfter: new Date(now - w.hours * 36e5).toISOString(), regionCode: region, maxResults: '50' }, cat ? { videoCategoryId: cat } : {}, q ? { q } : {}), 100);
     const ids = (s.items || []).map(i => i.id && i.id.videoId).filter(Boolean);
@@ -657,16 +672,7 @@ const trendWin = (win, region, cat, q) => { const w = WINDOWS[win]; return cache
       shorts: vids.filter(v => v.short).length, longs: vids.filter(v => !v.short).length,
       rising: [...vids].sort((a, b) => b.vph - a.vph).slice(0, 20).map(strip)
     };
-  }); };
-app.get('/api/trending/window', wrap(async (req, res) => {
-  const w = WINDOWS[String(req.query.window || '')];
-  if (!w) throw new HttpError(400, 'Choose the last hour or the last 24 hours.');
-  const region = regionOf(req.query.region) || 'US';
-  const cat = String(req.query.cat || '');
-  if (cat && !CATS[cat]) throw new HttpError(400, 'Pick a category from the list.');
-  const q = clean(req.query.q);
-  const win = String(req.query.window);
-  const out = await trendWin(win, region, cat, q);
+  });
   res.json(out);
 }));
 
@@ -765,8 +771,18 @@ function normTitles(arr, max) {
   }
   return out;
 }
-async function gemini(system, parts, maxTokens, opts) {
-  opts = opts || {};
+// Shared allowance check for every AI call (also used by studio.js).
+function aiGate() {
+  const now = Date.now();
+  while (aiTimes.length && now - aiTimes[0] > 60000) aiTimes.shift();
+  if (aiTimes.length >= AI_PER_MIN) throw new HttpError(429, 'That was a lot of requests in a minute. Wait a moment and try again.');
+  const day = new Date().toISOString().slice(0, 10);
+  if (aiDay.d !== day) aiDay = { d: day, n: 0 };
+  if (aiDay.n >= AI_DAILY) throw new HttpError(429, 'The daily limit for AI requests is used up. It resets tomorrow.');
+  aiTimes.push(now); aiDay.n++;
+}
+const aiUsage = () => ({ usedToday: aiDay.d === new Date().toISOString().slice(0, 10) ? aiDay.n : 0, dailyLimit: AI_DAILY, perMinute: AI_PER_MIN });
+async function gemini(system, parts, maxTokens) {
   if (!GEMINI_KEY) throw new HttpError(503, 'The AI features are not switched on. Add GEMINI_API_KEY on the server. It is free (see the README).');
   const now = Date.now();
   while (aiTimes.length && now - aiTimes[0] > 60000) aiTimes.shift();
@@ -778,25 +794,16 @@ async function gemini(system, parts, maxTokens, opts) {
   const body = {
     systemInstruction: { parts: [{ text: system }] },
     contents: [{ role: 'user', parts }],
-    generationConfig: { temperature: opts.temperature == null ? 1 : opts.temperature, maxOutputTokens: maxTokens || 4096, responseMimeType: 'application/json' }
+    generationConfig: { temperature: 1, maxOutputTokens: maxTokens || 4096, responseMimeType: 'application/json' }
   };
-  if (opts.lowRes) body.generationConfig.mediaResolution = 'MEDIA_RESOLUTION_LOW';
-  const send = () => fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(GEMINI_MODEL) + ':generateContent',
-    { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': GEMINI_KEY }, body: JSON.stringify(body) });
-  let r, j;
+  let r;
   try {
-    r = await send();
-    j = await r.json().catch(() => ({}));
-    // If this model does not accept the low-resolution setting, try once more without it.
-    if (!r.ok && r.status === 400 && opts.lowRes && /mediaResolution|media_resolution/i.test((j.error && j.error.message) || '')) {
-      delete body.generationConfig.mediaResolution;
-      r = await send();
-      j = await r.json().catch(() => ({}));
-    }
+    r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(GEMINI_MODEL) + ':generateContent',
+      { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': GEMINI_KEY }, body: JSON.stringify(body) });
   } catch (e) { throw new HttpError(502, 'Could not reach Google AI. Try again in a moment.'); }
+  const j = await r.json().catch(() => ({}));
   if (!r.ok) {
     const msg = (j.error && j.error.message) || '';
-    if (opts.video && r.status === 400 && !/api key/i.test(msg)) throw new HttpError(422, 'Google AI could not open this video. Only public videos can be watched this way. You can paste what you say in the video instead.');
     if (r.status === 429) throw new HttpError(429, 'The free AI allowance is used up for the moment. Wait a minute and try again.');
     if (r.status === 404) throw new HttpError(503, 'Google AI does not know the model "' + GEMINI_MODEL + '". In Render, set GEMINI_MODEL to a current model name shown in Google AI Studio.');
     if (r.status === 400 && /api key/i.test(msg)) throw new HttpError(503, 'The Gemini API key is not valid. Check GEMINI_API_KEY on the server.');
@@ -1545,174 +1552,11 @@ app.get('/api/my/doctor', wrap(async (req, res) => {
   res.json(out);
 }));
 
-
-/* ---------- full scripts: from your input, or from what is trending ---------- */
-const aiMulti = (v, len) => String(v == null ? '' : v).replace(/\r/g, '').replace(/[<>]/g, '').replace(/[ \t]+/g, ' ').replace(/ *\n */g, '\n').replace(/\n{3,}/g, '\n\n').trim().slice(0, len);
-const pickOf = (v, list, dflt) => { const x = String(v || '').toLowerCase().trim(); return list.includes(x) ? x : dflt; };
-const AI_SCRIPT = [
-  'TASK: script',
-  'You are a working YouTube scriptwriter writing for ONE creator, in their voice. You write the words they will actually say out loud, not an outline.',
-  'Every section is full spoken narration in natural, conversational sentences, ready to read to camera or record as voice-over. About 150 spoken words per minute of the target length.',
-  'Open with a hook in the first 15 to 30 seconds: say the specific promise or the most interesting thing straight away. No greeting, no "welcome back", no channel introduction, no "in today\'s video".',
-  'Keep people watching: give every section a reason to continue, use one or two open loops that are paid off later, and add a fresh re-hook about halfway through. Use specific examples and details, not general statements.',
-  'Never invent facts. Do not make up statistics, prices, quotes, sources, names or events. If a fact would make a line stronger and it is not in the data, write the line without it and add a [CHECK: what to confirm] note inside the line, and list it in checkList.',
-  'Match the requested tone, the audience and the voice of the creator\'s recent titles. If a short video is requested (kind "short"), write 45 to 60 seconds: a hook of one or two lines, one clear idea, a payoff, and no sign-off.',
-  'For each section give visuals (what is on screen or filmed) and, when useful, a short onScreenText (a few words).',
-  'End with a payoff that delivers on the hook, then at most one natural call to action tied to the topic. No begging for likes.',
-  'If mode is "own": write about exactly what the creator described. Use their points. If rankingTitles are given, use them only to see what viewers already get, and make this video add something those titles do not.',
-  'If mode is "trending": you are given what is rising right now (with views per hour), rising keywords and the creator\'s niche. Choose ONE idea that suits THIS creator\'s niche and voice, using what is rising as evidence of interest. Do not copy any video\'s title, structure or script: take the interest, give it an original angle and your own examples. If nothing rising fits their niche, pick the closest honest fit and say so in whyNow. Do not repeat anything in alreadySuggested.',
-  'whyNow must name the specific rising videos or keywords from the data that support the idea. Do not claim more than the data shows.',
-  AI_COMMON_STYLE,
-  'The script text may contain a short question mark, a dash or an ellipsis, but no markdown, no bullet characters and no stage directions inside the spoken text.',
-  '',
-  'Reply with JSON only in this shape: {"idea":{"angle":"one sentence: what this video is and its original twist","whyNow":"one or two sentences","basedOn":["exact titles from the rising list that support it, or empty"]},"titles":[{"title":"...","why":"..."}],"thumbnail":{"concept":"what the picture shows","text":"2 to 4 words or empty"},"script":{"hook":{"spoken":"...","visuals":"..."},"sections":[{"label":"short name","startsAt":"m:ss","spoken":"...","visuals":"...","onScreenText":"..."}],"ending":{"spoken":"...","callToAction":"..."}},"checkList":["facts the creator must confirm"],"notes":["anything the creator should know"]}',
-  'Give 4 titles. Give as many sections as the length needs: 1 to 2 for a short, 4 to 6 for 5 minutes, 6 to 10 for 10 or more minutes.'
-].join('\n');
-app.post('/api/ai/script', wrap(async (req, res) => {
-  const b = req.body || {};
-  if (!GEMINI_KEY) throw new HttpError(503, 'The AI features are not switched on. Add GEMINI_API_KEY on the server. It is free (see the README).');
-  const mode = b.mode === 'trending' ? 'trending' : 'own';
-  const kind = b.kind === 'short' ? 'short' : 'long';
-  const minutes = kind === 'short' ? 1 : Math.max(2, Math.min(20, Math.round(Number(b.minutes) || 8)));
-  const region = regionOf(b.region) || '';
-  const creator = { niche: aiList(b.niche, 3, 60), recentTitles: aiList(b.voice, 8, 120), audience: aiStr(b.audience, 200), tone: aiStr(b.tone, 60) || 'conversational' };
-  const notes = [];
-  let data;
-  if (mode === 'own') {
-    const topic = aiStr(b.topic, 1500);
-    if (topic.length < 10) throw new HttpError(400, 'Describe the video in a sentence or two first.');
-    let rankingTitles = [];
-    if (b.rank !== false) {
-      try {
-        const kw = clean(b.keyword) || clean(topic.slice(0, 80));
-        if (kw.length >= 3) { const k = await keywordResearch(kw, region); rankingTitles = (k.results || []).slice(0, 10).map(r => aiStr(r.title, 120)).filter(Boolean); }
-      } catch (e) { notes.push('The script was written without looking at what ranks, because YouTube search was not available.'); }
-    }
-    data = { mode, kind, targetMinutes: minutes, topic, creatorsPoints: aiStr(b.points, 1500), rankingTitles, creator, year: new Date().getFullYear() };
-  } else {
-    const rising = (Array.isArray(b.trending) ? b.trending : []).slice(0, 20).map(x => ({
-      title: aiStr(x && x.title, 120), viewsPerHour: Math.round(Number(x && x.vph) || 0), kind: x && x.short ? 'short' : 'long',
-      hoursOld: x && Number.isFinite(Number(x.ageHours)) ? Math.round(Number(x.ageHours) * 10) / 10 : null
-    })).filter(x => x.title);
-    if (rising.length < 3) throw new HttpError(400, 'Open Trending first, so there is something to work from.');
-    data = {
-      mode, scope: b.scope === 'all' ? 'everything on YouTube' : 'the creator\'s niche', region, kind, targetMinutes: minutes, rising,
-      risingKeywords: aiList(b.keywords, 15, 40), trendingHashtags: aiList(b.hashtags, 10, 40).map(t => t.replace(/^#/, '')),
-      alreadySuggested: aiList(b.avoid, 10, 150), creator, year: new Date().getFullYear()
-    };
-  }
-  const o = await gemini(AI_SCRIPT, [{ text: 'Write the script.\nData:\n' + JSON.stringify(data) }], 14000);
-  const sc = o.script && typeof o.script === 'object' ? o.script : {};
-  const hookO = sc.hook && typeof sc.hook === 'object' ? sc.hook : { spoken: sc.hook };
-  const endO = sc.ending && typeof sc.ending === 'object' ? sc.ending : { spoken: sc.ending };
-  const sections = (Array.isArray(sc.sections) ? sc.sections : []).slice(0, 14).map(x => ({
-    label: aiStr(x && x.label, 80), startsAt: aiStr(x && x.startsAt, 10), spoken: aiMulti(x && x.spoken, 5000),
-    visuals: aiStr(x && x.visuals, 400), onScreenText: aiStr(x && x.onScreenText, 100)
-  })).filter(x => x.spoken);
-  const hook = { spoken: aiMulti(hookO.spoken, 1500), visuals: aiStr(hookO.visuals, 400) };
-  const ending = { spoken: aiMulti(endO.spoken, 2500), callToAction: aiStr(endO.callToAction, 300) };
-  if (hook.spoken.length < 20 || !sections.length) throw new HttpError(502, 'The AI answered in a form that could not be read. Try again.');
-  const words = [hook.spoken, ...sections.map(x => x.spoken), ending.spoken].join(' ').split(/\s+/).filter(Boolean).length;
-  const idea = o.idea && typeof o.idea === 'object' ? o.idea : {};
-  const risingTitles = mode === 'trending' ? new Set(data.rising.map(x => x.title.toLowerCase())) : null;
-  const th = o.thumbnail && typeof o.thumbnail === 'object' ? o.thumbnail : {};
-  res.json({
-    mode, kind, targetMinutes: minutes,
-    idea: { angle: aiStr(idea.angle, 400), whyNow: mode === 'trending' ? aiStr(idea.whyNow, 600) : '', basedOn: mode === 'trending' ? aiList(idea.basedOn, 6, 130).filter(t => risingTitles.has(t.toLowerCase())) : [] },
-    titles: normTitles(o.titles, 6),
-    thumbnail: { concept: aiStr(th.concept, 400), text: aiStr(th.text, 40) },
-    script: { hook, sections, ending },
-    words, estimatedMinutes: Math.round(words / 150 * 10) / 10,
-    checkList: aiList(o.checkList, 10, 220).map(x => x.replace(/[<>]/g, '')),
-    notes: [...notes, ...aiList(o.notes, 5, 260).map(x => x.replace(/[<>]/g, ''))], usedRanking: mode === 'own' && data.rankingTitles.length > 0, model: GEMINI_MODEL
-  });
-}));
-
-/* ---------- video doctor, part two: what is wrong in the video itself ---------- */
-const mmss = sec => { sec = Math.max(0, Math.round(sec)); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), c = sec % 60; return (h ? h + ':' + String(m).padStart(2, '0') : String(m)) + ':' + String(c).padStart(2, '0'); };
-// Pure: turns YouTube's audience-retention curve into the moments people leave and the moments they rewatch.
-function retentionMoments(points, durationSec) {
-  const pts = (Array.isArray(points) ? points : []).map(p => ({ r: Number(p.r), w: Number(p.w) })).filter(p => Number.isFinite(p.r) && Number.isFinite(p.w) && p.r >= 0 && p.r <= 1.0001).sort((a, c) => a.r - c.r);
-  if (pts.length < 10 || !(durationSec > 0)) return null;
-  const at = r => {
-    if (r <= pts[0].r) return pts[0].w;
-    for (let i = 1; i < pts.length; i++) if (r <= pts[i].r) { const a = pts[i - 1], c = pts[i]; return c.r === a.r ? c.w : a.w + (c.w - a.w) * (r - a.r) / (c.r - a.r); }
-    return pts[pts.length - 1].w;
-  };
-  const width = Math.max(0.04, Math.min(0.15, 10 / durationSec)), win = [];
-  for (let r = 0; r + width <= 1.0001; r += width / 2) win.push({ from: r, to: r + width, change: (at(r + width) - at(r)) * 100 });
-  const choose = (list, n) => { const out = []; for (const w of list) { if (out.every(o => w.from >= o.to || w.to <= o.from)) out.push(w); if (out.length === n) break; } return out; };
-  const drops = choose(win.filter(w => w.change <= -4).sort((a, c) => a.change - c.change), 4).sort((a, c) => a.from - c.from);
-  const spikes = choose(win.filter(w => w.change >= 2).sort((a, c) => c.change - a.change), 2).sort((a, c) => a.from - c.from);
-  const pct = r => Math.round(at(Math.min(1, r)) * 100);
-  const step = Math.max(1, Math.floor(pts.length / 60));
-  return {
-    watching30s: durationSec > 30 ? pct(30 / durationSec) : null, watching60s: durationSec > 90 ? pct(60 / durationSec) : null, atEnd: pct(1),
-    drops: drops.map(w => ({ fromSec: Math.round(w.from * durationSec), toSec: Math.round(w.to * durationSec), from: mmss(w.from * durationSec), to: mmss(w.to * durationSec), lost: Math.round(-w.change) })),
-    spikes: spikes.map(w => ({ fromSec: Math.round(w.from * durationSec), from: mmss(w.from * durationSec), gain: Math.round(w.change) })),
-    curve: pts.filter((p, i) => i % step === 0 || i === pts.length - 1).map(p => ({ sec: Math.round(p.r * durationSec), pct: Math.round(p.w * 100) }))
-  };
-}
-const AI_VDOC = [
-  'TASK: videodoctor',
-  'You are a frank, practical YouTube editor and script doctor. You are shown ONE video from the creator\'s own channel (you can watch it, or you are given its transcript), with its title, length and the audience-retention numbers from YouTube Analytics.',
-  'Your job: say what is wrong IN THE VIDEO ITSELF, not just in the numbers. Look at what is said and shown: the first 30 seconds, whether the video delivers what the title promises, pacing (long intros, repeated points, dead air, tangents, sections that go on too long), sound (voice clarity, music louder than speech, noise) and visuals (variety, readable text, cuts) when you can watch it, and the ending.',
-  'Use the retention data: for each moment where viewers left (drops) or rewatched (spikes), say what is happening in the video at that time and the most likely reason. Say "likely" because you cannot know why a person left.',
-  'Only describe what you actually saw or read. Never invent a scene, a quote or a timestamp. If you cannot tell something, put it in couldNotJudge instead of guessing.',
-  'Be specific and fair: name the exact moment or line, and give a concrete fix the creator can do in editing or in the next video (cut this, move that earlier, say the promise at 0:05, add a visual here). Say what works too.',
-  'When you only have a transcript, you cannot judge sound or visuals, and you have no timestamps: set audioVisual to null and moments to an empty list.',
-  AI_COMMON_STYLE,
-  '',
-  'Reply with JSON only in this shape: {"summary":"two sentences on the main problem and the main strength","hook":{"verdict":"strong|ok|weak","what":"what happens in the first 30 seconds","fix":"one specific change"},"promise":{"verdict":"matches|partly|misses","what":"how the video compares with its title","fix":"..."},"pacing":{"verdict":"tight|ok|slow","what":"...","fix":"..."},"audioVisual":{"verdict":"good|ok|poor","what":"...","fix":"..."},"ending":{"verdict":"strong|ok|weak","what":"...","fix":"..."},"moments":[{"time":"m:ss","whatHappens":"...","likelyReason":"...","fix":"..."}],"strengths":["..."],"topFixes":["the 3 changes that would help most, best first"],"couldNotJudge":["..."]}',
-  'Give one moment for each drop and spike you were given, at most 6. Give 1 to 3 strengths and exactly 3 topFixes.'
-].join('\n');
-app.post('/api/my/doctor/video', wrap(async (req, res) => {
-  needSignIn(req);
-  const id = String((req.body && req.body.id) || '');
-  if (!/^[\w-]{6,20}$/.test(id)) throw new HttpError(400, 'Pick one of your videos first.');
-  if (!GEMINI_KEY) throw new HttpError(503, 'The AI features are not switched on. Add GEMINI_API_KEY on the server. It is free (see the README).');
-  const transcript = aiMulti(req.body && req.body.transcript, 24000);
-  const { tok, s, item } = await myChannelItem(req, res);
-  const out = await cached('dv:' + sha(s.rt) + ':' + id + ':' + sha(transcript), 6 * 36e5, async () => {
-    const v = await ytAuth('videos', { part: 'snippet,status,contentDetails', id }, 1, tok);
-    const vid = (v.items || [])[0];
-    if (!vid) throw new HttpError(404, 'That video was not found.');
-    if (vid.snippet.channelId !== item.id) throw new HttpError(403, 'That video is not on your channel.');
-    const dur = isoSecs(vid.contentDetails && vid.contentDetails.duration), privacy = (vid.status && vid.status.privacyStatus) || 'public';
-    const canWatch = privacy === 'public' && dur > 0 && dur <= 45 * 60;
-    if (!canWatch && transcript.length < 200) {
-      throw new HttpError(422, privacy !== 'public' ? 'The AI can only watch public videos. Make this one public, or paste what you say in the video into the box and try again.' : dur > 45 * 60 ? 'This video is longer than 45 minutes, which is too long to watch automatically. Paste what you say in the video into the box and try again.' : 'This video has no length yet. Try again later.');
-    }
-    const pub = Date.parse(vid.snippet.publishedAt), end = isoDate(Date.now() - 864e5), start = isoDate(Math.max(pub, Date.now() - 400 * 864e5));
-    let ret = null;
-    try {
-      const rows = await report(tok, { filters: 'video==' + id, startDate: start, endDate: end, dimensions: 'elapsedVideoTimeRatio', sort: 'elapsedVideoTimeRatio', metrics: 'audienceWatchRatio' });
-      ret = retentionMoments(rows.map(r => ({ r: r.elapsedVideoTimeRatio, w: r.audienceWatchRatio })), dur);
-    } catch (e) { /* retention is optional; small or new videos may not have it */ }
-    const data = {
-      title: aiStr(vid.snippet.title, 150), description: aiStr(String(vid.snippet.description || '').replace(/https?:\/\/\S+/g, '[link]'), 800),
-      lengthSeconds: dur, kind: dur > 0 && dur <= SHORT_MAX ? 'short' : 'long', daysOld: Math.max(0, Math.floor((Date.now() - pub) / 864e5)),
-      retention: ret ? { percentStillWatchingAt30s: ret.watching30s, percentStillWatchingAt60s: ret.watching60s, percentStillWatchingAtEnd: ret.atEnd, drops: ret.drops.map(d => ({ from: d.from, to: d.to, percentagePointsLost: d.lost })), rewatchedMoments: ret.spikes.map(x => ({ at: x.from, percentagePointsGained: x.gain })) } : null,
-      transcript: canWatch ? undefined : transcript
-    };
-    const text = (canWatch ? 'Watch this video and diagnose it.' : 'Diagnose this video from its transcript.') + '\nData:\n' + JSON.stringify(data);
-    const parts = canWatch ? [{ fileData: { fileUri: 'https://www.youtube.com/watch?v=' + id } }, { text }] : [{ text }];
-    const o = await gemini(AI_VDOC, parts, 8192, canWatch ? { video: true, lowRes: true, temperature: 0.5 } : { temperature: 0.5 });
-    const sec = (x, verdicts, dflt) => { const q = x && typeof x === 'object' ? x : {}; return { verdict: pickOf(q.verdict, verdicts, dflt), what: aiStr(q.what, 500), fix: aiStr(q.fix, 400) }; };
-    const basis = canWatch ? 'video' : 'transcript';
-    const moments = basis === 'video' ? (Array.isArray(o.moments) ? o.moments : []).slice(0, 6).map(m => ({ time: aiStr(m && m.time, 10), whatHappens: aiStr(m && m.whatHappens, 400), likelyReason: aiStr(m && m.likelyReason, 400), fix: aiStr(m && m.fix, 400) })).filter(m => m.whatHappens) : [];
-    const res0 = {
-      video: { id, title: vid.snippet.title, lengthSeconds: dur, short: data.kind === 'short' }, basis, retention: ret,
-      summary: aiStr(o.summary, 600),
-      hook: sec(o.hook, ['strong', 'ok', 'weak'], 'ok'), promise: sec(o.promise, ['matches', 'partly', 'misses'], 'partly'), pacing: sec(o.pacing, ['tight', 'ok', 'slow'], 'ok'),
-      audioVisual: basis === 'video' && o.audioVisual ? sec(o.audioVisual, ['good', 'ok', 'poor'], 'ok') : null, ending: sec(o.ending, ['strong', 'ok', 'weak'], 'ok'),
-      moments, strengths: aiList(o.strengths, 3, 300), topFixes: aiList(o.topFixes, 3, 400), couldNotJudge: aiList(o.couldNotJudge, 6, 220), model: GEMINI_MODEL
-    };
-    if (res0.summary.length < 10 && !res0.topFixes.length) throw new HttpError(502, 'The AI answered in a form that could not be read. Try again.');
-    return res0;
-  });
-  res.json(out);
-}));
+/* ---------- studio: profile, ideas, video studio, thumbnails, planner, assistant ---------- */
+require('./studio')({
+  app, wrap, HttpError, gemini, aiGate, aiStr, aiList, aiClamp, getSession, needSignIn, sha, cached,
+  myChannelItem, shapeChannel, loadSuggestions, keywordResearch, GEMINI_KEY, GEMINI_MODEL, usage: aiUsage
+});
 
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found.' }));
 app.use((err, req, res, next) => {
@@ -1724,7 +1568,7 @@ app.use((err, req, res, next) => {
 });
 
 module.exports = app;
-module.exports._test = { retentionMoments, diagnose, nicheTerms, seal, unseal, scoreTitle, scoreDescription, scoreTags, buildTags, blendScore };
+module.exports._test = { diagnose, nicheTerms, seal, unseal, scoreTitle, scoreDescription, scoreTags, buildTags, blendScore };
 if (require.main === module) {
   app.listen(PORT, () => {
     console.log('Creator Desk is running at http://localhost:' + PORT);

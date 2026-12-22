@@ -1,7 +1,7 @@
 {
   "name": "creator-desk",
-  "version": "1.0.0",
-  "description": "A YouTube growth toolkit: keyword research, title scoring, thumbnail check, channel and competitor tracking.",
+  "version": "2.0.0",
+  "description": "Creator Desk: an AI-assisted YouTube creator workspace (channel profile, ideas, video studio, thumbnails, planner, analytics).",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
@@ -10,6 +10,7 @@
     "node": ">=18"
   },
   "dependencies": {
-    "express": "^4.21.2"
+    "express": "^4.21.2",
+    "pg": "^8.13.1"
   }
 }
