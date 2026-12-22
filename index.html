@@ -93,6 +93,22 @@ a{color:var(--accent-text)}
 }
 @media(min-width:900px){.scrim{display:none!important}.top{justify-content:flex-end}}
 @media(prefers-reduced-motion:reduce){.side{transition:none}}
+.sc{margin-top:16px;display:flex;flex-direction:column;gap:12px}
+.scblock{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--panel)}
+.scblock h3{font:700 .95rem var(--display);margin:0 0 6px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.scblock h3 .count{font-weight:500}
+.scblock p,.spoken{font-weight:400}
+.scblock .cue b{font-weight:600}
+.spoken{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65}
+.spoken mark{background:rgba(255,184,0,.25);color:inherit;border-radius:4px;padding:0 3px}
+.cue{color:var(--muted);font-size:.86rem;margin-top:6px}
+.retsvg .drop{fill:var(--neg);opacity:.2}
+.retsvg .sp{fill:var(--pos)}
+.momt{font:700 .8rem var(--body);background:var(--panel2);border:1px solid var(--line);border-radius:99px;padding:2px 9px;white-space:nowrap}
+.mrow{display:flex;gap:12px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line)}
+.mrow:last-child{border-bottom:0}
+.mrow small{display:block;color:var(--muted);margin-top:2px}
+.mrow .momt{flex:none;margin-top:1px}
 .setgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
 .krow{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:.92rem;align-items:center}
 .krow:last-child{border-bottom:0}
@@ -484,6 +500,7 @@ details.card summary{cursor:pointer;font-weight:600}
     <button type="button" data-seg="ideas" aria-pressed="false">Ideas</button>
     <button type="button" data-seg="opt" aria-pressed="false">Optimize</button>
     <button type="button" data-seg="desc" aria-pressed="false">Description</button>
+    <button type="button" data-seg="script" aria-pressed="false">Script</button>
     <button type="button" data-seg="remix" aria-pressed="false">Remix</button>
   </div>
 
@@ -686,6 +703,40 @@ details.card summary{cursor:pointer;font-weight:600}
     <div id="dout" hidden></div>
   </section>
 
+  <section class="view" id="s-script" hidden>
+    <div class="card">
+      <h2 class="h2">Script writer</h2>
+      <p class="lead">Get a full spoken script, ready to read to camera. Describe your own video, or let it choose an idea from what is rising right now in your niche.</p>
+      <div class="seg" role="group" aria-label="Where the idea comes from" style="margin-top:12px">
+        <button type="button" data-scmode="own" aria-pressed="true">My idea</button>
+        <button type="button" data-scmode="trending" aria-pressed="false">From trending</button>
+      </div>
+      <div id="sc-own" style="margin-top:14px">
+        <label for="sctopic">What is the video about?</label>
+        <textarea id="sctopic" rows="4" maxlength="1500" placeholder="The subject, the story or the question. For example: how I spent a week in Lisbon on $70 and what surprised me."></textarea>
+        <label for="scpoints" style="margin-top:12px">Points it must cover (optional)</label>
+        <textarea id="scpoints" rows="3" maxlength="1500" placeholder="Facts, moments or steps, in order. It will not invent facts you do not give it."></textarea>
+        <label class="chk" style="margin-top:12px"><input type="checkbox" id="scrank" checked> Look at what already ranks for this topic first (about 100 YouTube units)</label>
+      </div>
+      <div id="sc-trend" hidden style="margin-top:14px">
+        <label for="sctscope">Look at</label>
+        <select id="sctscope"><option value="niche">What is rising in my niche (about 100 YouTube units)</option><option value="all">What is rising everywhere (1 unit)</option></select>
+        <p class="lnote">It picks one idea that fits your channel and writes the whole script for it. It does not copy any video.</p>
+      </div>
+      <div class="fld" style="margin-top:12px">
+        <div><label for="sckind">Video type</label><select id="sckind"><option value="long">Long video</option><option value="short">Short (under a minute)</option></select></div>
+        <div><label for="sclen">Length</label><select id="sclen"><option value="3">About 3 minutes</option><option value="5">About 5 minutes</option><option value="8" selected>About 8 minutes</option><option value="10">About 10 minutes</option><option value="15">About 15 minutes</option><option value="20">About 20 minutes</option></select></div>
+      </div>
+      <div class="fld" style="margin-top:12px">
+        <div><label for="sctone">Tone</label><select id="sctone"><option>Conversational</option><option>Energetic</option><option>Calm and clear</option><option>Funny</option><option>Serious and documentary</option><option>Warm storytelling</option></select></div>
+        <div><label for="scaud">Who is it for? (optional)</label><input type="text" id="scaud" maxlength="200" autocomplete="off" placeholder="for example: first-time solo travellers"></div>
+      </div>
+      <div class="row" style="margin-top:14px;align-items:center"><button class="btn" id="scgo" type="button">Write the script</button><span class="count">Uses 1 AI request. Takes up to a minute.</span></div>
+      <p class="msg" id="scmsg" role="status"></p>
+      <p class="lnote needai" hidden>Needs the free AI key. The README explains it.</p>
+    </div>
+    <div id="scout"></div>
+  </section>
   <section class="view" id="s-remix" hidden>
     <div class="card">
       <h2 class="h2">Remix a winner</h2>
@@ -753,6 +804,17 @@ details.card summary{cursor:pointer;font-weight:600}
         <p class="lnote" style="margin-top:0">Reads your own analytics for this one video and compares it with your channel's usual numbers. Press <b>Diagnose this video</b> above.</p>
         <p class="msg" id="vdocmsg" role="status"></p>
         <div id="vdocout"></div>
+        <div id="vdocv" style="margin-top:18px;padding-top:14px;border-top:1px solid var(--line)">
+          <p class="eyebrow" data-ic="film">Inside the video</p>
+          <p class="lnote" style="margin-top:0">The AI watches the video itself, together with YouTube's audience-retention curve, and tells you what is wrong in the video and at which moments. Public videos up to 45 minutes. Uses 1 AI request and can take up to a minute.</p>
+          <details style="margin-top:8px"><summary>Cannot be watched? Paste what you say in the video instead</summary>
+            <label for="vdoctx" style="margin-top:10px">What you say in the video</label>
+            <textarea id="vdoctx" rows="5" maxlength="24000" placeholder="Paste the script or transcript. Without the video it cannot judge sound, visuals or exact moments."></textarea>
+          </details>
+          <div class="row" style="margin-top:12px"><button class="btn" id="vdocvid" type="button">Check the video itself</button></div>
+          <p class="msg" id="vdocvmsg" role="status"></p>
+          <div id="vdocvout"></div>
+        </div>
       </div>
       <div class="seo" id="vseo" style="margin-top:20px;padding-top:18px;border-top:1px solid var(--line)"></div>
       </section>
@@ -859,7 +921,7 @@ const ageText=d=>d<14?d+' days':d<60?Math.round(d/7)+' weeks':d<700?Math.round(d
 const subsText=n=>n==null?'Hidden':fmt(n);
 const setMsg=(sel,t,bad)=>$$(sel).forEach(el=>{el.textContent=t;el.style.color=bad?'var(--neg)':''});
 const STOPF=new Set('a an the and or but of to in on at for with from by is are was were be been it its this that these those i you he she we they my your our their me us them how what why when where who which do does did not no yes can will would should could just so very more most less than then there here about into out up down over under again also as if all any each own same too s t don re ve ll d m'.split(' '));
-const TABS=['home','research','trending','create','manage','rivals','settings'],SEGS=['titles','thumb','ideas','opt','desc','remix'];
+const TABS=['home','research','trending','create','manage','rivals','settings'],SEGS=['titles','thumb','ideas','opt','desc','script','remix'];
 let MODE='open',ME={signedIn:false},HEALTH=null,mine=null,AN=null,appReady=false;
 
 /* ---------------- theme ---------------- */
@@ -1509,7 +1571,7 @@ function openEditor(id){
   const v=vState.list.find(x=>x.id===id);if(!v)return;
   vState.cur=v;vState.thumbData=null;
   $('#ved').hidden=false;$('#vt').value=v.title;$('#vd').value=v.description;$('#vg').value=v.tags.join(', ');
-  $('#vth').src=safeUrl(v.thumb);$('#vthup').disabled=true;$('#vthf').value='';setMsg('#vmsg','');setMsg('#vthmsg','');$('#vthscres').innerHTML='';$('#vdocout').innerHTML='';setMsg('#vdocmsg','');editorCounts();renderSeo();
+  $('#vth').src=safeUrl(v.thumb);$('#vthup').disabled=true;$('#vthf').value='';setMsg('#vmsg','');setMsg('#vthmsg','');$('#vthscres').innerHTML='';$('#vdocout').innerHTML='';setMsg('#vdocmsg','');$('#vdocvout').innerHTML='';setMsg('#vdocvmsg','');$('#vdoctx').value='';editorCounts();renderSeo();
   $('#ved').scrollIntoView({behavior:'smooth',block:'start'});
 }
 $('#vclose').addEventListener('click',()=>{$('#ved').hidden=true;vState.cur=null});
@@ -2136,7 +2198,7 @@ const ICONS={
 };
 const ic=(n,c)=>ICONS[n]?`<svg class="ic ${c||''}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`:'';
 const ICON_MAP=[['#tgo','trending-up'],['#kgo','search'],['#ogo','target'],['#vopt','target'],['#vdesc','pencil'],['#vsave','save'],['#vtitle','check'],['#dgo','sparkles'],['#aigo','sparkles'],['#aimore','refresh'],['#jgo','star'],['#trgo','sparkles'],['#rmgo','repeat'],['#dcopy','copy'],['#rmcopy','copy'],['#dtagcopy','copy'],['#odcopy','copy'],['[data-hcopy]','copy'],['[data-hwrite]','hash'],['[data-remix]','repeat'],['[data-sc]','image'],['[data-airead]','sparkles'],['#duse','upload'],['#dagain','refresh'],['#xgo','compass'],['#xscore','target'],['#auditgo','shield'],['#vdoc','alert'],['[data-aopt]','target'],['#ouseall','upload'],['[data-ouse]','upload'],
- ['[data-seg="titles"]','type'],['[data-seg="thumb"]','image'],['[data-seg="ideas"]','lightbulb'],['[data-seg="opt"]','target'],['[data-seg="desc"]','file-text'],['[data-seg="remix"]','repeat'],['[data-tseg="all"]','globe'],['[data-tseg="niche"]','target'],
+ ['[data-seg="titles"]','type'],['[data-seg="thumb"]','image'],['[data-seg="ideas"]','lightbulb'],['[data-seg="opt"]','target'],['[data-seg="desc"]','file-text'],['[data-seg="script"]','pencil'],['[data-seg="remix"]','repeat'],['#vdocvid','film'],['#scgo','sparkles'],['[data-tseg="all"]','globe'],['[data-tseg="niche"]','target'],
  ['[data-win="now"]','zap'],['[data-win="1h"]','clock'],['[data-win="24h"]','calendar'],['[data-mseg="videos"]','play'],['[data-mseg="comments"]','message'],['[data-mseg="audit"]','shield'],
  ['#tkind [data-kind="all"]','layers'],['#tkind [data-kind="long"]','film'],['#tkind [data-kind="short"]','smartphone'],['.tag.sh','smartphone'],['.tag.lg','film'],['.chip[data-ht]','hash']];
 function addIcon(el,name){if(!el||el.dataset.icd)return;el.dataset.icd='1';el.insertAdjacentHTML('afterbegin',ic(name))}
@@ -2392,6 +2454,113 @@ $('#vdocout').addEventListener('click',e=>{
   if(a==='optimize')$('#vopt').click();
   else if(a==='thumb'){$('#vthsc').scrollIntoView({behavior:'smooth',block:'center'});$('#vthsc').click()}
   else if(a==='title')$('#vtitle').click();
+});
+
+/* ================= script writer ================= */
+const SC={mode:'own',last:null,shown:[]};
+const scNiche=()=>($('#tnq').value||lastKeyword||'').split(',').map(x=>x.trim()).filter(Boolean).slice(0,3);
+function scMode(m){SC.mode=m;$('#sc-own').hidden=m!=='own';$('#sc-trend').hidden=m!=='trending';$$('[data-scmode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.scmode===m?'true':'false'));setLbl($('#scgo'),m==='own'?'Write the script':'Find an idea and write the script')}
+const setLbl=(b,t)=>{const n=[...b.childNodes].reverse().find(x=>x.nodeType===3);if(n)n.textContent=t;else b.appendChild(document.createTextNode(t))};
+$$('[data-scmode]').forEach(b=>b.addEventListener('click',()=>scMode(b.dataset.scmode)));
+$('#sckind').addEventListener('change',()=>{$('#sclen').disabled=$('#sckind').value==='short'});
+const scMark=t=>esc(t).replace(/\[CHECK:[^\]]*\]/g,m=>'<mark>'+m+'</mark>');
+function scText(r,cues){
+  const S=r.script,L=[];
+  if(r.titles[0])L.push('TITLE OPTIONS\n'+r.titles.map(t=>'- '+t.title).join('\n'),'');
+  L.push((cues?'HOOK (0:00)\n':'')+S.hook.spoken);if(cues&&S.hook.visuals)L.push('[On screen: '+S.hook.visuals+']');
+  for(const s of S.sections){L.push('',(cues?s.label.toUpperCase()+(s.startsAt?' ('+s.startsAt+')':'')+'\n':'')+s.spoken);if(cues&&s.visuals)L.push('[On screen: '+s.visuals+(s.onScreenText?' | Text: '+s.onScreenText:'')+']')}
+  L.push('',(cues?'ENDING\n':'')+S.ending.spoken);if(S.ending.callToAction&&cues)L.push('[Call to action: '+S.ending.callToAction+']');
+  return L.join('\n').trim();
+}
+function renderScript(r){
+  SC.last=r;
+  const S=r.script,blocks=[];
+  if(r.idea.angle)blocks.push(`<div class="scblock"><h3>${r.mode==='trending'?'The idea':'The angle'}</h3><p>${esc(r.idea.angle)}</p>${r.idea.whyNow?`<p class="cue"><b>Why now:</b> ${esc(r.idea.whyNow)}</p>`:''}${r.idea.basedOn.length?`<p class="cue">Based on what is rising: ${r.idea.basedOn.map(esc).join('; ')}</p>`:''}</div>`);
+  if(r.titles.length)blocks.push(`<div class="scblock"><h3>Title options</h3><ul class="checks">${r.titles.map(t=>`<li><span class="mk ok" aria-hidden="true">•</span><div><b>${esc(t.title)}</b>${t.why?`<small>${esc(t.why)}</small>`:''}</div></li>`).join('')}</ul></div>`);
+  if(r.thumbnail.concept)blocks.push(`<div class="scblock"><h3>Thumbnail idea</h3><p>${esc(r.thumbnail.concept)}</p>${r.thumbnail.text?`<p class="cue">Text on it: ${esc(r.thumbnail.text)}</p>`:''}</div>`);
+  blocks.push(`<div class="scblock"><h3>Hook <span class="count">0:00</span></h3><div class="spoken">${scMark(S.hook.spoken)}</div>${S.hook.visuals?`<p class="cue">On screen: ${esc(S.hook.visuals)}</p>`:''}</div>`);
+  for(const s of S.sections)blocks.push(`<div class="scblock"><h3>${esc(s.label||'Section')}${s.startsAt?` <span class="count">${esc(s.startsAt)}</span>`:''}</h3><div class="spoken">${scMark(s.spoken)}</div>${s.visuals||s.onScreenText?`<p class="cue">${s.visuals?'On screen: '+esc(s.visuals):''}${s.onScreenText?' · Text: '+esc(s.onScreenText):''}</p>`:''}</div>`);
+  blocks.push(`<div class="scblock"><h3>Ending</h3><div class="spoken">${scMark(S.ending.spoken)}</div>${S.ending.callToAction?`<p class="cue">Call to action: ${esc(S.ending.callToAction)}</p>`:''}</div>`);
+  if(r.checkList.length)blocks.push(`<div class="scblock"><h3>Check before you record</h3><ul class="checks">${r.checkList.map(x=>`<li><span class="mk mid" aria-hidden="true">!</span><div>${esc(x)}</div></li>`).join('')}</ul><p class="cue">These facts were not in what you gave it. Lines marked CHECK need you to confirm or fill in the fact.</p></div>`);
+  if(r.notes.length)blocks.push(`<div class="scblock"><h3>Notes</h3><ul class="checks">${r.notes.map(x=>`<li><span class="mk ok" aria-hidden="true">i</span><div>${esc(x)}</div></li>`).join('')}</ul></div>`);
+  const target=r.kind==='short'?'a Short':'about '+r.targetMinutes+' minutes';
+  $('#scout').innerHTML=`<div class="card sc"><div><p class="eyebrow" data-ic="file-text">Your script</p><p class="lead">${r.words.toLocaleString()} spoken words, about ${r.estimatedMinutes} minutes at a normal pace. You asked for ${target}.</p></div>
+    <div class="row"><button class="btn" id="sccopy" type="button">Copy with cues</button><button class="btn ghost" id="sccopy2" type="button">Copy spoken words only</button>${r.mode==='trending'?'<button class="btn ghost" id="scagain" type="button">Another idea</button>':''}</div>
+    ${blocks.join('')}<p class="lnote">Written by AI from what you gave it${r.usedRanking?' and what ranks now':''}. Read it aloud, fix anything that does not sound like you, and confirm every fact before you record.</p></div>`;
+  $('#sccopy').addEventListener('click',e=>copyText(scText(r,true),e.currentTarget));
+  $('#sccopy2').addEventListener('click',e=>copyText(scText(r,false),e.currentTarget));
+  if($('#scagain'))$('#scagain').addEventListener('click',()=>scWrite(true));
+}
+async function scGather(scope){
+  const region=store.get('region','US');let r;
+  if(scope==='niche'){
+    r=tnLast;
+    if(!r){
+      if(!ME.signedIn&&!scNiche().length)throw new Error('Sign in, or type your niche in Trending first, so it knows what to look at.');
+      setMsg('#scmsg','Looking at what is rising in your niche…');
+      r=await api('/api/trending/niche?days=7&region='+enc(region)+(scNiche().length&&!ME.signedIn?'&q='+enc(scNiche().join(',')):''));tnLast=r;
+    }
+  }else{
+    r=tState.r;
+    if(!r||tState.win!=='now'){setMsg('#scmsg','Looking at what is rising everywhere…');r=await api('/api/trending?region='+enc(region));}
+  }
+  return r;
+}
+async function scWrite(again){
+  const b=$('#scgo');b.disabled=true;if($('#scagain'))$('#scagain').disabled=true;
+  const body={mode:SC.mode,kind:$('#sckind').value,minutes:+$('#sclen').value,tone:$('#sctone').value,audience:$('#scaud').value.trim(),
+    niche:scNiche(),voice:mine&&mine.videos?mine.videos.slice(0,8).map(v=>v.title):[],region:store.get('kregion','')||store.get('region','US')};
+  try{
+    if(SC.mode==='own'){
+      body.topic=$('#sctopic').value.trim();body.points=$('#scpoints').value.trim();body.rank=$('#scrank').checked;
+      if(body.topic.length<10)throw new Error('Describe the video in a sentence or two first.');
+    }else{
+      const scope=$('#sctscope').value,r=await scGather(scope);
+      body.scope=scope;body.trending=(r.rising||[]).slice(0,20).map(v=>({title:v.title,vph:v.vph,short:v.short,ageHours:v.ageHours}));
+      body.keywords=(r.keywords||[]).slice(0,15).map(k=>k.term);body.hashtags=(r.hashtags||[]).slice(0,10).map(h=>h.tag);
+      body.avoid=again?SC.shown.slice(-10):[];
+    }
+    setMsg('#scmsg','Writing the script. This takes up to a minute…');
+    const r=await api('/api/ai/script',{method:'POST',body});
+    if(r.idea.angle)SC.shown.push(r.idea.angle);if(r.titles[0])SC.shown.push(r.titles[0].title);
+    renderScript(r);setMsg('#scmsg','');$('#scout').scrollIntoView({behavior:'smooth',block:'start'});
+  }catch(err){setMsg('#scmsg',err.message,true)}finally{b.disabled=false;if($('#scagain'))$('#scagain').disabled=false}
+}
+$('#scgo').addEventListener('click',()=>scWrite(false));
+
+/* ================= video doctor: inside the video ================= */
+const VLV={strong:'good',matches:'good',tight:'good',good:'good',ok:'info',partly:'warn',weak:'bad',misses:'bad',slow:'bad',poor:'bad'};
+const VWORD={strong:'Strong',matches:'Matches the title',tight:'Tight',good:'Good',ok:'Fine',partly:'Partly delivers',weak:'Weak',misses:'Misses the title',slow:'Slow',poor:'Poor'};
+const fmtSec=s=>{s=Math.round(s);const m=Math.floor(s/60),c=s%60;return m+':'+String(c).padStart(2,'0')};
+function retSvg(ret,len){
+  if(!ret||!ret.curve||ret.curve.length<3||!len)return'';
+  const W=640,H=200,L=44,R=12,T=10,B=26,mx=Math.max(100,...ret.curve.map(p=>p.pct)),sx=s=>L+s/len*(W-L-R),sy=v=>T+(1-v/mx)*(H-T-B);
+  const path=ret.curve.map((p,i)=>(i?'L':'M')+sx(p.sec).toFixed(1)+' '+sy(p.pct).toFixed(1)).join(' ');
+  let g='';for(const v of [0,25,50,75,100].filter(v=>v<=mx))g+=`<line class="g" x1="${L}" x2="${W-R}" y1="${sy(v)}" y2="${sy(v)}"/><text class="t" x="${L-8}" y="${sy(v)+4}" text-anchor="end">${v}%</text>`;
+  const drops=ret.drops.map(d=>`<rect class="drop" x="${sx(d.fromSec).toFixed(1)}" y="${T}" width="${Math.max(3,sx(d.toSec)-sx(d.fromSec)).toFixed(1)}" height="${H-T-B}"/>`).join('');
+  const sp=ret.spikes.map(s=>`<circle class="sp" cx="${sx(s.fromSec).toFixed(1)}" cy="${T+6}" r="4"/>`).join('');
+  const ticks=[0,.5,1].map(f=>`<text class="t" x="${sx(f*len).toFixed(1)}" y="${H-8}" text-anchor="${f===0?'start':f===1?'end':'middle'}">${esc(fmtSec(f*len))}</text>`).join('');
+  return `<svg class="chart retsvg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Audience retention"><title>Share of viewers still watching</title>${g}${drops}<path class="a" d="${path} L${sx(len)} ${H-B} L${sx(0)} ${H-B} Z"/><path class="l" d="${path}"/>${sp}${ticks}</svg>`;
+}
+function renderVideoDoctor(r){
+  const row=(name,x)=>{if(!x)return'';const lv=DLV[VLV[x.verdict]||'info'];return `<li><span class="mk ${lv[0]}" aria-hidden="true">${lv[1]}</span><div><b>${esc(name)}</b> <span class="count">${esc(VWORD[x.verdict]||x.verdict)}</span>${x.what?`<small>${esc(x.what)}</small>`:''}${x.fix?`<small><b>Fix:</b> ${esc(x.fix)}</small>`:''}</div></li>`};
+  const ret=r.retention,len=r.video.lengthSeconds;
+  const rs=ret?`<div class="stats" style="margin-top:12px"><div class="stat"><span>Still watching at 30 seconds</span><b>${ret.watching30s==null?'n/a':ret.watching30s+'%'}</b></div>${ret.watching60s!=null?`<div class="stat"><span>Still watching at 1 minute</span><b>${ret.watching60s}%</b></div>`:''}<div class="stat"><span>Still watching at the end</span><b>${ret.atEnd}%</b></div></div><div style="margin-top:12px"><p class="eyebrow">Who is still watching</p>${retSvg(ret,len)}<p class="lnote">Shaded bands are where viewers left fastest. Green dots are moments people rewatched.</p></div>`:'<p class="lnote">YouTube has no retention curve for this video yet, so moments could not be matched to the numbers.</p>';
+  const mo=r.moments.map(m=>`<div class="mrow"><span class="momt">${esc(m.time||'')}</span><div><b>${esc(m.whatHappens)}</b>${m.likelyReason?`<small>Likely reason: ${esc(m.likelyReason)}</small>`:''}${m.fix?`<small><b>Fix:</b> ${esc(m.fix)}</small>`:''}</div></div>`).join('');
+  $('#vdocvout').innerHTML=`<p class="lead" style="margin:6px 0 4px"><b>${esc(r.summary)}</b></p>
+    <p class="lnote" style="margin-top:0">${r.basis==='video'?'The AI watched this video.':'The AI read the text you pasted. It could not see or hear the video.'}</p>${rs}
+    ${r.topFixes.length?`<p class="eyebrow" style="margin-top:14px">Three changes that would help most</p><ol class="checks">${r.topFixes.map(x=>`<li><span class="mk no" aria-hidden="true">›</span><div>${esc(x)}</div></li>`).join('')}</ol>`:''}
+    <p class="eyebrow" style="margin-top:14px">What is going on in the video</p><ul class="checks">${row('The first 30 seconds',r.hook)}${row('Does it deliver the title?',r.promise)}${row('Pacing',r.pacing)}${row('Sound and visuals',r.audioVisual)}${row('The ending',r.ending)}</ul>
+    ${mo?`<p class="eyebrow" style="margin-top:14px">Moments that matter</p><div class="moml">${mo}</div>`:''}
+    ${r.strengths.length?`<p class="eyebrow" style="margin-top:14px">What works</p><ul class="checks">${r.strengths.map(x=>`<li><span class="mk ok" aria-hidden="true">✓</span><div>${esc(x)}</div></li>`).join('')}</ul>`:''}
+    ${r.couldNotJudge.length?`<p class="lnote">Could not judge: ${r.couldNotJudge.map(esc).join('; ')}.</p>`:''}
+    <p class="lnote">An AI watched this at low resolution, so times can be off by a few seconds, and the reasons people left are informed guesses. The retention numbers come from YouTube.</p>`;
+}
+$('#vdocvid').addEventListener('click',async()=>{
+  const v=vState.cur;if(!v)return;const b=$('#vdocvid');b.disabled=true;$('#vdocvout').innerHTML='';
+  setMsg('#vdocvmsg','The AI is watching your video. This takes up to a minute…');
+  try{const r=await api('/api/my/doctor/video',{method:'POST',body:{id:v.id,transcript:$('#vdoctx').value.trim()}});renderVideoDoctor(r);setMsg('#vdocvmsg','')}
+  catch(err){setMsg('#vdocvmsg',err.message,true)}finally{b.disabled=false}
 });
 </script>
 </body></html>
