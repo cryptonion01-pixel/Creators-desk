@@ -4,18 +4,20 @@ Your own YouTube growth toolkit, with live data and control of your channel.
 
 **Finding your way around:** the menu on the left lists every section once, in three groups. **Overview:** Home, Assistant. **Discover:** Ideas, Research, Trending, Rivals. **Work:** Studio, Manage, Planner. Settings, the theme switch and Sign out are at the bottom. The arrow at the top shrinks the menu to icons, and the app remembers your choice. On a phone, tap the menu button at the top left. Tools inside a section are the tabs at the top of that section.
 
-- **Home:** subscribers, views, watch time, click-through rate, traffic sources, top videos, best time to post, a plain-language channel coach, a **compare card** (this period against the one before, for 7, 28 or 90 days, with the Shorts and long-video split when YouTube returns it), **AI insights** that must quote the numbers they rest on, and a **Next up** card from your Planner.
+**Every tool works where you are.** Nothing sends you to another page to finish a job. In **Manage**, tap Edit on a video and you get six tabs (Details, Titles, Description, Optimize, Thumbnail, Doctor) that work on that video right there. Each tool appears once. The only buttons that open another section are the Assistant's, because opening tools is its job, and the **Remix** buttons on video lists, which open the Remix workspace.
+
+- **Home:** subscribers, views, watch time, click-through rate, traffic sources, top videos, best time to post, a plain-language channel coach, a **compare card** (this period against the one before, for 7, 28 or 90 days, with the Shorts and long-video split when YouTube returns it), **AI insights** that must quote the numbers they rest on, and a **Next up** card from your Planner. You can pick your own start and end dates for the compare card (3 to 365 days). **Your topics compared** groups your videos by shared title words and shows how each topic does against your usual views a day. It groups by words, not meaning.
 - **Assistant:** a chat that knows your channel. It can open the right tool with the fields already filled in (new script, plan a month, research, trending, optimize, Planner, Studio, thumbnails, Manage). It only moves you around and fills boxes. It never changes anything on YouTube.
 - **Ideas:** your **channel profile** (niche, sub-niches, audience, formats, voice, what to avoid; you can edit all of it and your notes win), then an idea engine that uses real evidence: what is trending, hidden gems from small channels, related searches, your rivals and your own videos. Every idea shows why, what it is based on, a confidence level, and whether it looks low-competition. Ideas that repeat a published, saved, rejected or scripted one are removed. You can save, reject, restore, develop into a script, or add to the Planner. The **idea bank** keeps them (saved, developed, new, rejected) and is searchable. **Remix a winner** lives here too.
 - **Research:** keyword research for any country with views per hour and per minute, a tag builder, a score for every top-10 thumbnail, and how old the top videos are. The **keyword explorer** lists a hundred or more related searches for free, and you can score up to five of them.
 - **Trending:** what is moving in any country or category in three views: **Right now**, **Last hour** and **Last 24 hours**. It shows fast-rising videos, rising keywords, trending hashtags, hidden gems, and the best day and hour to post. Every video is marked **Short** or **Long**. Tick "Update automatically" to refresh while the page is open.
-- **Rivals:** finds channels like yours by itself, with their recent uploads and how fast each one is moving.
-- **Studio:** five tabs. **Script** writes a full spoken script (hook, sections with visuals and on-screen text, ending, thumbnail idea and titles) from your idea or from trending, and every script is saved as a project. Each part (hook, a section, ending) has its own **Rewrite** button that changes only that part. **Scene plan** turns a script into a numbered scene list with a "look" guide (the bible) and one editable AI-video prompt per scene. You can edit, rebuild the prompt, regenerate a scene, add a scene after, remove, or reorder. It makes prompts only. It does not make a video. **Thumbnails** has the designer, the scoring, and **AI thumbnails** (four concepts, make an image, another version, edit in words, score it, send it to the designer for text, or put it on one of your videos after a second confirming press). **Titles** and **Description** are the writing tools. **Optimize** scores and rewrites title, description and tags.
-- **Manage:** edit a video's title, description, tags and thumbnail on YouTube, check how it shows in search, score its thumbnail, and reply to comments (comments can become ideas). **Diagnose** reads your analytics for one video. **Check the video itself** sends the video and its retention curve to the AI for what is wrong inside it. **Audit** checks all your videos and lists the weakest first.
+- **Rivals:** finds channels like yours by itself, with their recent uploads and how fast each one is moving. Each rival also shows a publishing pattern from its recent uploads: uploads a week, its most common day, the share of Shorts and words that keep coming back.
+- **Studio:** five tabs. **Script** writes a full spoken script (hook, sections with visuals and on-screen text, ending, thumbnail idea and titles) from your idea or from trending, and every script is saved as a project. Each part (hook, a section, ending) has its own **Rewrite** button that changes only that part. **Scene plan** turns a script into a numbered scene list with a "look" guide (the bible) and one editable AI-video prompt per scene. You can edit, rebuild the prompt, regenerate a scene, add a scene after, remove, or reorder. It makes prompts only. It does not make a video. **Thumbnails** makes AI thumbnails (four concepts, make an image, another version, edit in words, score it, download, or put it on one of your videos after a second confirming press) and checks a thumbnail you already have. **Titles** and **Description** are the writing tools. **Optimize** scores and rewrites title, description and tags.
+- **Manage:** edit a video's title, description, tags and thumbnail on YouTube, check how it shows in search, score its thumbnail, and reply to comments (comments can become ideas). **Diagnose** reads your analytics for one video. **Check the video itself** sends the video and its retention curve to the AI for what is wrong inside it. **Audit** checks all your videos and lists the weakest first. The editor has tabs for Details, Titles, Description, Optimize, Thumbnail and Doctor. The suggestions in those tabs have a **Use in this video** button that fills the Details fields, and nothing is saved to YouTube until you press Save and confirm.
 - **Planner:** a board with seven stages from idea to published, with dates, move buttons, a Next 7 days list, links to the script, and **Plan my month** that proposes a calendar from your profile and ideas, without repeating what is already planned. You tick which proposals to add.
 - **Settings:** default country, which Trending view opens first, a check of what is connected (sign-in, YouTube key, analytics, AI text, AI images), **Export** and **Import backup**, **Test image service**, and a button to clear everything the app saved in your browser.
 
-**Where your work is kept:** your profile, ideas, scripts, scene plans, planner and chat are saved **in this browser only**, not on the server. Use **Settings, Export backup** now and then. If you clear browser data or use another device, import the backup. AI images are not stored; download the ones you want.
+**Where your work is kept:** your profile, ideas, scripts, scene plans, planner and chat are always saved in this browser. When a database is connected (Part E), they are also saved there a moment after each change, so another device or browser shows the same work. If two devices both changed things, the app combines them and keeps both sides. Use **Settings, Export backup** now and then either way. AI images are not stored; download the ones you want.
 
 **Switch on the AI features (free, Part D below)** to get titles written for your subject, an honest judgement of a real title or thumbnail, and Remix. Without the AI key, everything else still works.
 
@@ -119,7 +121,7 @@ Keep the key only in Render. Never put it in GitHub.
 
 - **Channel profile and Ideas:** the profile is built from your own videos and your notes. Ideas are written only from evidence the app supplies (trending, gems, related searches, rivals, your videos). Each idea lists what it rests on. An idea with no evidence is marked low confidence.
 - **Scene plan:** each scene has a visual prompt written for an AI video tool of your choice. Prompts keep the same characters and look from the bible. The app does not generate video.
-- **AI thumbnails:** Gemini draws the image from a concept you choose. **Some free keys have no image allowance.** Use Settings, **Test image service** to find out. If it says no, the thumbnail designer still works with no key.
+- **AI thumbnails:** everything is made by AI (there is no hand-made designer). You describe the video, pick one of four concepts, then get a real image that you can change in words, score and download. In **Manage**, open a video, go to its **Thumbnail** tab and the picture goes straight onto that video after a second confirming press. **Some free Gemini keys have no image allowance.** Use Settings, **Test image service**, and see "Free image service from Cloudflare" below if it says no.
 - **Planner, Assistant and Insights:** one AI request each. Insights without quoted numbers are dropped.
 
 ### Limits worth knowing
@@ -130,6 +132,36 @@ Keep the key only in Render. Never put it in GitHub.
 - The AI cannot hear videos. YouTube gives no transcripts of other people's videos, so Remix works from the title, description, chapters, tags, length, numbers and the thumbnail picture.
 - As far as I know, Google may use what you send on the free tier to improve its products. Do not paste private material.
 - Free limits change. If you see "allowance is used up", wait a minute or until tomorrow.
+
+---
+
+### Free image service from Cloudflare (optional, about 5 minutes)
+
+Use this if your Gemini key cannot make images. The app tries Gemini first and moves to Cloudflare when Gemini cannot or has run out.
+
+1. Make a free account at cloudflare.com and sign in.
+2. Copy your **Account ID**. It is shown on the right side of the dashboard home page for your account.
+3. Open **My Profile, API Tokens, Create Token**. Choose the **Workers AI** template, create the token, and copy it once. Treat it like a password.
+4. In Render, open your service, then **Environment**, and add two settings: `CF_ACCOUNT_ID` (your Account ID) and `CF_API_TOKEN` (the token). Save. Render restarts by itself.
+5. In Creator Desk open Settings and press **Test image service**.
+
+Optional settings: `CF_IMAGE_MODEL` (default is the FLUX schnell model) and `CF_IMAGE_DAILY` (how many images the app allows itself a day, default 40).
+
+Honest limits: I could not test this against the real Cloudflare. As far as I know the free plan gives a daily allowance that resets, and a thumbnail-size picture uses more of it than a tiny test picture, so expect dozens of images a day, not hundreds. "Change it in words" is approximate on Cloudflare because the picture is redrawn from the description plus your change.
+
+---
+
+## Part E. Save your work in a Neon database (about 3 minutes)
+
+If you connected a Neon database to Render, the app finds it by itself.
+
+1. In Render, open your service, then **Environment**. Look for a setting named `DATABASE_URL`. If your Neon link used another name such as `POSTGRES_URL` or `NEON_DATABASE_URL`, that works too.
+2. Upload `server.js`, `index.html`, **`package.json` and `package-lock.json`** to GitHub. The database needs the two package files, or the app will say the database add-on is missing.
+3. Render rebuilds. Open **Settings** in the app. The **Saved work** note should say your work is saved in this browser and in your database, and the connections list shows **Database: Connected**.
+
+The app makes its own table the first time (`cd_store`), so there is nothing to set up in Neon. It stores one row for your account, which holds your whole workspace as text. It is tiny, well inside Neon's free plan. Your first visit copies what is already in this browser into the database.
+
+In Settings, **Clear this browser's copy** only clears this browser, and the next visit loads your work back from the database. **Delete my saved work from the database** removes it for good and asks twice.
 
 ---
 
@@ -178,7 +210,6 @@ Results are remembered for a while, so repeating a search costs nothing. Automat
 - **Check the video itself:** this depends on Google's Gemini being able to open a YouTube link, which I could not test from my side. If it fails you will see a clear message, and pasting the text works as a fallback. Times can be off by a few seconds, and the reasons given for viewers leaving are informed guesses.
 - **Diagnose this video:** it needs a video that is at least 3 days old, because YouTube's numbers run about 2 days behind. Click-through rate shows only when YouTube provides it. It compares with your last 90 days, so a channel with little history gets weaker comparisons. It shows what happened. It does not promise that a fix will work.
 - **Strength scores (1 to 100):** each score is split into parts you can open, so you can see what to fix. They compare your text with what ranks today. They are not YouTube's own score.
-- **Thumbnail designer:** it works fully in your browser. The best look is a PNG of your face with the background removed. Any free background remover makes one.
 - **Custom thumbnails:** YouTube only allows them on verified channels. If an upload is refused, verify your phone number in YouTube Studio.
 - **Analytics delay:** YouTube's numbers run about 2 days behind.
 - **Click-through rate:** it shows when YouTube provides it for your channel. If it says Not available, look in YouTube Studio under Reach.
@@ -193,6 +224,10 @@ Results are remembered for a while, so repeating a search costs nothing. Automat
 
 **Done and tested against pretend Google, YouTube and Gemini (not against the real ones):** sign-in, Home with compare and insights, Assistant, Ideas with profile and idea bank, Research, Trending (three views), Rivals, Studio (Script, Scene plan, Thumbnails with AI images, Titles, Description, Optimize), Manage (edit, Diagnose, Check the video itself, Audit, comments), Planner, Settings with backup and import.
 
-**Not built or limited:** no real video generation (scene prompts only); no new-versus-returning or demographic data; repeat checking is by words, not meaning; AI images depend on your Gemini key plan; data lives in the browser, not on a server; the Shorts and long split is unverified.
+**Not built or limited:** no real video generation (scene prompts only); no new-versus-returning or demographic data; repeat checking is by words, not meaning; AI images depend on your Gemini key plan; data is saved in the browser, and also in your Neon database when `DATABASE_URL` is set; the Shorts and long split is unverified.
 
 **Depends on:** Google sign-in keys (Part B), YouTube key, Gemini key (Part D) for every AI feature, and a key plan that allows images for AI thumbnails.
+
+**Changed on your request (latest round):** the hand-made thumbnail designer was removed so everything is AI; tools no longer send you to other pages; the look was redone as one design system (calm dark and light themes, one blue accent, a "you are here" bar, underline tabs, sentence-case labels).
+
+**Also added and not yet tested live:** Cloudflare as a second free image service; custom date range on Home; "Your topics compared"; rival publishing patterns; "Start from" on the Script tab (saved ideas and planner cards). All of these passed my browser checks against pretend services only.

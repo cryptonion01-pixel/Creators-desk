@@ -5,17 +5,19 @@
 <meta name="theme-color" content="#0a0c10">
 <title>Creator Desk</title>
 <script>try{var t=JSON.parse(localStorage.getItem('cdesk_theme')||'null');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;900&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap">
 <style>
-/* Dark-first, bold type, big numbers. Bottom tab bar on phones, top tabs on desktop. */
+/* Creator Desk design system. Calm editing-suite look: ink-blue neutrals, one cobalt accent,
+   hairlines instead of shadows, sentence-case labels, tabular numbers.
+   Colours are defined once, here. The v2 layer at the end of this block restyles components. */
 :root{
-  --bg:#0a0c10;--panel:#12161d;--panel2:#1a1f28;--line:#262c37;--fg:#f2f4f8;--muted:#8e99aa;
-  --accent:#f23c30;--accent-ink:#ffffff;--accent-text:#ff6a5e;--pos:#2fd6a1;--warn:#ffc247;--neg:#ff6a5e;
-  --display:'Space Grotesk','Helvetica Neue',Arial,sans-serif;--body:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --bg:#0D1017;--panel:#141923;--panel2:#1B2130;--field:#0E131C;--line:#262E3D;--fg:#EDF0F6;--muted:#8E98AB;
+  --accent:#3E6FF0;--accent-ink:#ffffff;--accent-text:#8DAEFF;--pos:#3FD6A2;--warn:#F2B84B;--neg:#FF7B71;
+  --display:'Bricolage Grotesque','Helvetica Neue',Arial,sans-serif;--body:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
   color-scheme:dark}
 :root[data-theme="light"]{
-  --bg:#f3f4f7;--panel:#ffffff;--panel2:#eceef3;--line:#dcdfe6;--fg:#0d1117;--muted:#586377;
-  --accent:#d92d20;--accent-ink:#ffffff;--accent-text:#c42a1e;--pos:#0c8a62;--warn:#9a6400;--neg:#c42a1e;
+  --bg:#F4F6FA;--panel:#FFFFFF;--panel2:#EEF1F7;--field:#FFFFFF;--line:#DCE1EA;--fg:#0E1320;--muted:#566177;
+  --accent:#2457D6;--accent-ink:#ffffff;--accent-text:#2457D6;--pos:#0B7F5B;--warn:#8F5B00;--neg:#C2352A;
   color-scheme:light}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -233,9 +235,6 @@ input[type=color]{width:100%;height:46px;padding:4px;background:var(--panel2);bo
 .editor{border-color:var(--accent)}
 .thprev{max-width:320px;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;background:var(--panel2);display:block}
 
-/* designer */
-.designer{display:grid;grid-template-columns:1fr;gap:16px;align-items:start}
-@media(min-width:960px){.designer{grid-template-columns:minmax(0,1.35fr) minmax(300px,1fr)}.dprev{position:sticky;top:12px}}
 .dctl{display:flex;flex-direction:column;gap:16px;min-width:0}
 #tdc{width:100%;height:auto;aspect-ratio:16/9;display:block;border-radius:8px;background:var(--panel2)}
 .fld{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
@@ -342,6 +341,104 @@ details.card summary{cursor:pointer;font-weight:600}
 .ins b{display:block}
 .delta2{font-variant-numeric:tabular-nums;font-size:.8rem}
 .up{color:var(--pos)}.down{color:var(--neg)}
+
+/* ===== v2: components ===== */
+html{-webkit-font-smoothing:antialiased}
+body{font:15px/1.55 var(--body)}
+h1,h2,h3{font-family:var(--display);text-wrap:balance}
+::selection{background:color-mix(in srgb,var(--accent) 35%,transparent)}
+*{scrollbar-color:var(--line) transparent}
+.h2{font:600 1.5rem/1.2 var(--display);letter-spacing:-.02em}
+.lead{color:var(--muted);max-width:64ch;margin:6px 0 14px;font-size:.95rem}
+.big{font-weight:600}
+
+/* shell */
+.content{padding:max(20px,env(safe-area-inset-top,0px)) max(32px,env(safe-area-inset-right,0px)) 72px 32px}
+.wrap{max-width:1120px}
+.view{gap:20px}
+.top{padding:2px 0 18px;border-bottom:1px solid var(--line);margin-bottom:4px;justify-content:space-between;gap:14px}
+.crumb{display:flex;align-items:center;gap:8px;min-width:0;margin-right:auto;color:var(--muted);font-size:.9rem}
+.crumb b{font:600 1.05rem var(--display);letter-spacing:-.01em;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.crumb .sep{opacity:.5}
+.pill{font:500 12px var(--body)}
+.logo{font:600 1.1rem var(--display);letter-spacing:-.02em;gap:10px}
+.mark{width:26px;height:26px;border-radius:8px;background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 16l5-5 3.5 3.5L20 7'/%3E%3C/svg%3E") center/68% no-repeat}
+.mark::after{display:none}
+.side{background:var(--bg);width:240px;gap:2px}
+.sgroup{font:600 12px var(--body);letter-spacing:0;text-transform:none;color:var(--muted);padding:16px 12px 6px}
+.sitem{position:relative;font:500 14px var(--body);padding:9px 12px;border-radius:8px;min-height:40px}
+.sitem[aria-current="page"]{background:color-mix(in srgb,var(--accent) 13%,transparent);color:var(--fg);font-weight:600;box-shadow:none}
+.sitem[aria-current="page"]::before{content:"";position:absolute;left:-12px;top:9px;bottom:9px;width:3px;border-radius:0 3px 3px 0;background:var(--accent)}
+.sfoot{gap:2px}
+@media(max-width:520px){.seg button{flex:1 1 auto;padding:10px 7px;font-size:13px}.crumb .sep,#crg{display:none}}
+@media(max-width:899px){
+  .content{padding:max(12px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 64px max(16px,env(safe-area-inset-left,0px))}
+  .toplogo{display:none}
+  .sitem[aria-current="page"]::before{left:-12px}
+}
+
+/* surfaces */
+.card{border-radius:12px;padding:20px 22px}
+@media(max-width:560px){.card{padding:16px}}
+.eyebrow{font:600 12.5px var(--body);letter-spacing:0;text-transform:none;color:var(--muted);margin-bottom:8px}
+.stats{border-radius:12px}
+.stat{padding:16px 18px}
+.stat span{font:500 12.5px var(--body);letter-spacing:0;text-transform:none}
+.stat b{font:600 1.65rem/1.15 var(--display);letter-spacing:-.02em;margin-top:4px}
+.note{border:1px solid var(--line)}
+.note.warn{border-left:3px solid var(--warn)}
+.callout,.scn,.gimg,.cgrid .cc,.pcard,.ru{border-radius:10px}
+.bcol{border-radius:12px}
+.bcol h3{font:600 .85rem var(--body);letter-spacing:0;text-transform:none}
+.bar{height:8px}
+
+/* controls */
+input[type=text],input[type=number],input[type=password],input[type=date],input[type=search],input[type=email],input[type=url],select,textarea{background:var(--field);border:1px solid var(--line);border-radius:8px;min-height:42px;transition:border-color .15s,box-shadow .15s}
+input[type=text]:focus,input[type=number]:focus,input[type=password]:focus,input[type=date]:focus,input[type=search]:focus,input[type=email]:focus,input[type=url]:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent-text);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}
+@media(min-width:900px){input[type=text],input[type=number],input[type=password],input[type=date],input[type=search],input[type=email],input[type=url],select,textarea{font-size:15px}}
+label{font:500 13px var(--body);color:var(--muted);margin-bottom:6px}
+.btn{display:inline-flex;align-items:center;justify-content:center;font:600 14.5px var(--body);border:1px solid transparent;border-radius:8px;padding:9px 18px;min-height:42px;transition:background .15s,border-color .15s,filter .15s}
+.btn:hover:not(:disabled){filter:brightness(1.1)}
+.btn.ghost{background:transparent;border-color:var(--line);color:var(--fg)}
+.btn.ghost:hover:not(:disabled){background:var(--panel2);filter:none;border-color:color-mix(in srgb,var(--fg) 28%,var(--line))}
+.btn.small{min-height:34px;padding:5px 12px;font-size:13px}
+.btn.armed{background:var(--warn);color:#1a1200;border-color:transparent}
+:root[data-theme="light"] .btn.armed{color:#fff}
+.gatebox .btn{display:flex}
+.seg{flex-wrap:nowrap;gap:2px;background:none;border:0;border-radius:0;padding:0;overflow-x:auto;scrollbar-width:none;box-shadow:inset 0 -1px 0 var(--line)}
+.seg::-webkit-scrollbar{display:none}
+.seg button{flex:0 0 auto;font:500 14px var(--body);color:var(--muted);background:none;border:0;border-bottom:2px solid transparent;border-radius:0;padding:10px 14px;min-height:44px;white-space:nowrap}
+.seg button:hover{color:var(--fg)}
+.seg button[aria-pressed="true"]{background:none;color:var(--fg);font-weight:600;border-bottom-color:var(--accent)}
+.chip{font:500 13.5px var(--body);background:transparent;border:1px solid var(--line);border-radius:99px;padding:6px 12px;min-height:34px;transition:border-color .15s,background .15s}
+.chip:hover{border-color:var(--accent-text)}
+.chip[aria-pressed="true"]{background:color-mix(in srgb,var(--accent) 16%,transparent);border-color:var(--accent-text);color:var(--accent-text)}
+.tag{font:600 11.5px var(--body);letter-spacing:0;text-transform:none;border-radius:6px;padding:2px 8px;border:1px solid color-mix(in srgb,currentColor 28%,transparent);background:color-mix(in srgb,currentColor 9%,transparent)}
+.drop{border-radius:10px}
+
+/* video editor workbench */
+.edhead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.edpane{display:flex;flex-direction:column;gap:16px;margin-top:16px}
+.edpane .view{padding:0;gap:16px}
+.edcur{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.ed-only{display:none!important}
+body.ed-on .ed-only{display:inline-flex!important}
+.pat{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:12px 0}
+#cmpRange>div{flex:1 1 150px;min-width:0}
+
+.tbl{overflow-x:auto;margin-top:12px}
+.tbl table{width:100%;border-collapse:collapse;font-size:.92rem}
+.tbl th{font:600 12.5px var(--body);color:var(--muted);text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl td{padding:10px 12px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;vertical-align:top}
+.tbl tr:last-child td{border-bottom:0}
+.tbl .meta{margin-top:2px}
+/* sign-in */
+.gate{background:var(--bg)}
+.gatebox{max-width:460px;border-radius:16px;padding:32px 28px;gap:16px}
+.gatebox .h2{font-size:1.75rem;margin-top:8px}
+.gfeat{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:.92rem;color:var(--muted)}
+.gfeat li{display:flex;gap:10px;align-items:flex-start}
+.gfeat svg{flex:none;width:18px;height:18px;margin-top:2px;fill:none;stroke:var(--pos);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 </style></head>
 <body>
 
@@ -351,6 +448,7 @@ details.card summary{cursor:pointer;font-weight:600}
     <div class="logo"><span class="mark"></span>Creator Desk</div>
     <h1 class="h2" style="margin-top:8px">Grow your channel with real YouTube data</h1>
     <p class="lead" style="margin-top:0">Research keywords, study your niche, design thumbnails and manage your videos from one place.</p>
+    <ul class="gfeat"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Numbers come from YouTube. Nothing is made up.</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Your videos change only when you press Save.</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Works on your phone and your computer.</li></ul>
     <p class="msg" id="gerr" role="alert" style="margin:0"></p>
     <div id="g-oauth" hidden>
       <a class="btn" href="/auth/login" id="gbtn">Sign in with Google</a>
@@ -401,6 +499,7 @@ details.card summary{cursor:pointer;font-weight:600}
 <div class="top">
   <button class="sbtn" id="menubtn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="side"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
   <div class="logo toplogo"><span class="mark"></span>Creator Desk</div>
+  <div class="crumb" role="group" aria-label="You are here"><span id="crg"></span><span class="sep" aria-hidden="true">/</span><b id="crn"></b></div>
   <span class="pill" id="status"><i></i><span id="stxt">Checking…</span></span>
 </div>
 
@@ -432,6 +531,7 @@ details.card summary{cursor:pointer;font-weight:600}
     <section class="card" id="cmpCard">
       <div class="row" style="align-items:center"><p class="eyebrow" style="margin:0;flex:1" data-ic="trending-up">Compared with the period before</p>
         <div class="seg" role="group" aria-label="Range" style="min-width:210px"><button type="button" data-cmp="7" aria-pressed="false">7 days</button><button type="button" data-cmp="28" aria-pressed="true">28 days</button><button type="button" data-cmp="90" aria-pressed="false">90 days</button></div></div>
+      <form class="row" id="cmpRange" style="margin-top:12px;align-items:flex-end"><div><label for="cmpfrom">From</label><input type="date" id="cmpfrom"></div><div><label for="cmpto">To</label><input type="date" id="cmpto"></div><button class="btn ghost small" type="submit">Compare these dates</button></form>
       <div class="stats" id="cmpStats" style="margin-top:12px"></div>
       <div id="cmpRecent"></div>
       <div id="cmpSplit"></div>
@@ -457,17 +557,15 @@ details.card summary{cursor:pointer;font-weight:600}
     </div>
   </section>
   <section class="card" id="anErr" hidden><p class="eyebrow">Analytics</p><p id="anErrText" class="empty"></p></section>
+  <section class="card" id="topicCard">
+    <div class="row" style="align-items:center"><p class="eyebrow" style="margin:0;flex:1" data-ic="layers">Your topics compared</p><button class="btn ghost small" id="topicGo" type="button">Compare my topics</button></div>
+    <p class="lead" style="margin-top:8px">Groups your public videos by words your titles share, then shows which topics get more views per day than your usual.</p>
+    <p class="msg" id="topicMsg"></p><div id="topicOut"></div>
+  </section>
   <div class="grid2" id="homeMore" hidden>
     <section class="card"><p class="eyebrow">Best time to post</p><div id="hBest"></div></section>
     <section class="card"><p class="eyebrow">Your best recent video</p><div id="hHit"></div></section>
   </div>
-  <section class="card">
-    <p class="eyebrow">Quick research</p>
-    <form id="qf" class="row">
-      <div class="grow"><label for="qk">What is your next video about?</label><input type="text" id="qk" placeholder="for example: grow a youtube channel" autocomplete="off" required></div>
-      <button class="btn" type="submit">Research</button>
-    </form>
-  </section>
 </main>
 
 <!-- RESEARCH -->
@@ -495,10 +593,7 @@ details.card summary{cursor:pointer;font-weight:600}
     <section class="card">
       <p class="eyebrow">Chance to rank</p>
       <div id="kopp"></div>
-      <div class="row" style="margin-top:14px">
-        <button class="btn ghost small" id="kidea" type="button">Get video ideas</button>
-        <button class="btn ghost small" id="kuse" type="button">Study titles</button>
-      </div>
+      
     </section>
     <section class="card"><p class="eyebrow">What people search for</p><div class="chips" id="ksug"></div><p class="count" style="margin-top:12px">Tap a phrase to research it.</p></section>
   </div>
@@ -537,7 +632,7 @@ details.card summary{cursor:pointer;font-weight:600}
         <section class="card"><p class="eyebrow">Trending keywords by speed</p><div id="tkw"></div><p class="lnote">Tap a keyword to research it. Speed is views per hour since upload, added up across the videos that use it.</p></section>
         <section class="card"><p class="eyebrow">What is working right now</p><ul class="checks" id="tpat"></ul><div class="chips" id="tcats" style="margin-top:14px"></div></section>
       </div>
-      <section class="card"><p class="eyebrow" data-ic="hash">Trending hashtags</p><div id="thash" class="hts"></div><div class="row" style="margin-top:12px"><button class="btn ghost small" type="button" data-hcopy="all">Copy top 5</button><button class="btn small" type="button" data-hwrite="all">Write a description with these</button></div><p class="lnote">Hashtags used by the fastest videos in this list. Tap one to copy it. Use only the ones that truly fit your video.</p></section>
+      <section class="card"><p class="eyebrow" data-ic="hash">Trending hashtags</p><div id="thash" class="hts"></div><div class="row" style="margin-top:12px"><button class="btn ghost small" type="button" data-hcopy="all">Copy top 5</button></div><p class="lnote">Hashtags used by the fastest videos in this list. Tap one to copy it. Use only the ones that truly fit your video.</p></section>
       <section class="card"><p class="eyebrow" data-ic="flame">Rising fastest</p><div id="trise"></div></section>
     </div>
   </section>
@@ -557,7 +652,7 @@ details.card summary{cursor:pointer;font-weight:600}
         <section class="card"><p class="eyebrow">Trending keywords in your niche</p><div id="tnkw"></div><p class="lnote">Tap a keyword to research it.</p></section>
         <section class="card"><p class="eyebrow">Best time to post here</p><div id="tntime"></div></section>
       </div>
-      <section class="card"><p class="eyebrow" data-ic="hash">Trending hashtags in your niche</p><div id="tnhash" class="hts"></div><div class="row" style="margin-top:12px"><button class="btn ghost small" type="button" data-hcopy="niche">Copy top 5</button><button class="btn small" type="button" data-hwrite="niche">Write a description with these</button></div><p class="lnote">Used by the fastest new videos for your niche phrases.</p></section>
+      <section class="card"><p class="eyebrow" data-ic="hash">Trending hashtags in your niche</p><div id="tnhash" class="hts"></div><div class="row" style="margin-top:12px"><button class="btn ghost small" type="button" data-hcopy="niche">Copy top 5</button></div><p class="lnote">Used by the fastest new videos for your niche phrases.</p></section>
       <section class="card"><p class="eyebrow" data-ic="star">Hidden gems</p><p class="lead" style="margin-bottom:10px">Small channels whose new video already beat their subscriber count. These topics work even without a big audience.</p><div id="tngem"></div></section>
       <section class="card"><p class="eyebrow" data-ic="flame">Rising fastest in your niche</p><div id="tnrise"></div></section>
     </div>
@@ -607,7 +702,7 @@ details.card summary{cursor:pointer;font-weight:600}
         <div class="grow"><label for="tk">Main keyword</label><input type="text" id="tk" placeholder="optional" autocomplete="off"></div>
       </div>
       <div class="row" style="margin-top:12px" id="tfix"></div>
-      <div class="row" style="margin-top:12px;align-items:center"><button class="btn" id="jgo" type="button">Judge this title</button><span class="count">An AI reads your actual words, not a checklist.</span></div>
+      <div class="row" style="margin-top:12px;align-items:center"><button class="btn" id="jgo" type="button">Judge this title</button><button class="btn ed-only" id="tuseed" type="button">Use this title in the video</button><span class="count">An AI reads your actual words, not a checklist.</span></div>
       <p class="msg" id="jmsg"></p>
       <p class="lnote needai" hidden>Needs the free AI key. The README explains it.</p>
       <div id="jout"></div>
@@ -631,14 +726,14 @@ details.card summary{cursor:pointer;font-weight:600}
 
   <section class="view" id="s-thumb" hidden>
     <section class="card" id="tgen">
-      <p class="eyebrow" data-ic="image">Make with AI</p>
-      <h2 class="h2">Thumbnail concepts and real images</h2>
-      <p class="lead">Describe the video and get four different concepts. Make real images from them, change them with words, score them, and put one on a video.</p>
+      <h2 class="h2">AI thumbnails</h2>
+      <p class="lead">Describe the video. You get four different concepts, then real images that you can change with words, score and download. Everything here is made by AI.</p>
+      <div id="tgvidwrap" style="margin-bottom:12px"><label for="tgvid">Make it for one of my published videos (optional)</label><select id="tgvid"><option value="">Sign in and open Manage first</option></select></div>
       <label for="tgtitle">Video title</label><input type="text" id="tgtitle" maxlength="140" placeholder="The title this thumbnail goes with" autocomplete="off">
       <label for="tgabout" style="margin-top:12px">What the video is about</label><textarea id="tgabout" rows="2" maxlength="900" placeholder="A sentence or two"></textarea>
       <div class="fld" style="margin-top:12px">
         <div><label for="tglook">Look you want (optional)</label><input type="text" id="tglook" maxlength="200" placeholder="for example: dark, cinematic, one bright colour" autocomplete="off"></div>
-        <div style="display:flex;align-items:flex-end"><label class="chk" style="min-height:46px"><input type="checkbox" id="tgtext"> Put the text on the image itself</label></div>
+        <div style="display:flex;align-items:flex-end"><label class="chk" style="min-height:46px"><input type="checkbox" id="tgtext" checked> Put a few words on the image</label></div>
       </div>
       <div class="row" style="margin-top:12px;align-items:center"><button class="btn" id="tgconcepts" type="button" data-ic="sparkles">Suggest concepts</button><span class="count">Uses 1 AI request.</span></div>
       <p class="msg" id="tgmsg"></p>
@@ -647,85 +742,11 @@ details.card summary{cursor:pointer;font-weight:600}
       <label for="tgprompt" style="margin-top:14px">Or describe the image yourself</label>
       <textarea id="tgprompt" rows="2" maxlength="1500" placeholder="For example: a close-up of a tired traveller at a night market, warm neon light, shallow focus, room on the left for text"></textarea>
       <div class="row" style="margin-top:10px;align-items:center"><button class="btn ghost" id="tggo" type="button" data-ic="image">Make the image</button><span class="count">Each image uses 1 image request.</span></div>
-      <div style="margin-top:14px"><label for="tgvid">Video to put a chosen image on</label><select id="tgvid"><option value="">Sign in and open Manage first</option></select></div>
       <div id="tggrid" class="gridimg"></div>
-      <p class="lnote">Images are made by Google's image model with your own key, and are not stored here: download the ones you like. Some keys have no free image allowance. If yours does not, the designer below needs no key. Never upload an AI image that shows a real person who has not agreed to it.</p>
+      <p class="lnote">Images come from the AI image service you switched on (Gemini, or free Cloudflare). They are not stored here, so download the ones you like. A picture can only be put on a video after a second confirming press, and YouTube allows custom thumbnails on verified channels only.</p>
     </section>
-    <div class="card">
-      <h2 class="h2">Thumbnail designer</h2>
-      <p class="lead">Build a 1280 × 720 thumbnail. Add a background and your photo, write the text, then download it or send it to a video.</p>
-    </div>
-    <div class="designer">
-      <div class="card dprev">
-        <canvas id="tdc" width="1280" height="720" aria-label="Thumbnail preview"></canvas>
-        <div class="row" style="margin-top:12px;align-items:center">
-          <button class="btn" id="tddl" type="button">Download</button>
-          <button class="btn ghost" id="tdcheck" type="button">Check design</button>
-          <label class="chk" style="margin-left:auto"><input type="checkbox" data-k="guide" checked> Show timestamp area</label>
-        </div>
-        <p class="msg" id="tdmsg"></p>
-        <ul class="checks" id="tdcheckres" style="margin-top:6px"></ul>
-      </div>
-      <div class="dctl">
-        <section class="card">
-          <p class="eyebrow">Background</p>
-          <div class="swatches" id="tdgrads" style="margin-bottom:12px"></div>
-          <label class="drop" for="tdbg" id="tdbgl">Upload a background image</label><input class="vh" type="file" id="tdbg" accept="image/png,image/jpeg,image/gif,image/webp">
-          <div class="fld" style="margin-top:12px">
-            <div><label for="r-bz">Zoom</label><input type="range" id="r-bz" data-k="bg.zoom" min="100" max="300"></div>
-            <div><label for="r-bx">Left / right</label><input type="range" id="r-bx" data-k="bg.x" min="-100" max="100"></div>
-            <div><label for="r-by">Up / down</label><input type="range" id="r-by" data-k="bg.y" min="-100" max="100"></div>
-            <div><label for="r-bb">Brightness</label><input type="range" id="r-bb" data-k="bg.bright" min="-60" max="60"></div>
-            <div><label for="r-bc">Contrast</label><input type="range" id="r-bc" data-k="bg.contrast" min="-50" max="60"></div>
-            <div><label for="r-bs">Color</label><input type="range" id="r-bs" data-k="bg.sat" min="-60" max="100"></div>
-          </div>
-          <label class="chk" style="margin-top:12px"><input type="checkbox" data-k="bg.vig"> Dark edges (vignette)</label>
-        </section>
-        <section class="card">
-          <p class="eyebrow">Your photo</p>
-          <label class="drop" for="tdsj" id="tdsjl">Upload a photo with no background (PNG)</label><input class="vh" type="file" id="tdsj" accept="image/png,image/webp">
-          <p class="count" style="margin-top:8px">Any free background remover makes a PNG like this from a normal photo.</p>
-          <div class="fld" style="margin-top:12px">
-            <div><label for="s-side">Position</label><select id="s-side" data-k="subj.side"><option value="right">Right</option><option value="left">Left</option><option value="center">Center</option></select></div>
-            <div><label for="r-ss">Size</label><input type="range" id="r-ss" data-k="subj.scale" min="50" max="150"></div>
-            <div><label for="r-sx">Left / right</label><input type="range" id="r-sx" data-k="subj.x" min="-100" max="100"></div>
-            <div><label for="r-sy">Up / down</label><input type="range" id="r-sy" data-k="subj.y" min="-60" max="60"></div>
-          </div>
-          <div class="row" style="margin-top:12px"><label class="chk"><input type="checkbox" data-k="subj.glow"> White glow</label><label class="chk"><input type="checkbox" data-k="subj.flip"> Flip</label><button class="btn ghost small" id="tdsjx" type="button" style="margin-left:auto">Remove photo</button></div>
-        </section>
-        <section class="card">
-          <p class="eyebrow">Text</p>
-          <label for="tdsrc">Get text ideas from a title</label>
-          <div class="row"><div class="grow"><input type="text" id="tdsrc" placeholder="Paste a video title or topic" autocomplete="off"></div><button class="btn ghost small" id="tdsug" type="button">Suggest</button></div>
-          <div class="chips" id="tdchips" style="margin:10px 0 14px"></div>
-          <label for="tdtext">Main text (press Enter for a new line)</label>
-          <textarea id="tdtext" data-k="t.text" rows="3"></textarea>
-          <div class="fld" style="margin-top:12px">
-            <div><label for="t-font">Font</label><select id="t-font" data-k="t.font"><option>Anton</option><option>Bebas Neue</option><option>Archivo Black</option><option>Inter</option></select></div>
-            <div><label for="r-ts">Size</label><input type="range" id="r-ts" data-k="t.size" min="60" max="240"></div>
-            <div><label for="t-col">Text color</label><input type="color" id="t-col" data-k="t.color"></div>
-            <div><label for="t-out">Outline color</label><input type="color" id="t-out" data-k="t.outline"></div>
-            <div><label for="t-al">Align</label><select id="t-al" data-k="t.align"><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></div>
-            <div><label for="t-v">Height</label><select id="t-v" data-k="t.v"><option value="top">Top</option><option value="middle">Middle</option><option value="bottom">Bottom</option></select></div>
-            <div><label for="r-tx">Nudge left / right</label><input type="range" id="r-tx" data-k="t.dx" min="-300" max="300"></div>
-            <div><label for="r-ty">Nudge up / down</label><input type="range" id="r-ty" data-k="t.dy" min="-300" max="300"></div>
-          </div>
-          <div class="row" style="margin-top:12px;align-items:center"><label class="chk"><input type="checkbox" data-k="t.caps"> ALL CAPS</label><label class="chk"><input type="checkbox" data-k="t.hiOn"> Highlight last line</label><input type="color" data-k="t.hi" aria-label="Highlight color" style="width:60px"></div>
-          <div class="fld" style="margin-top:12px">
-            <div><label for="t-badge">Small badge (optional)</label><input type="text" id="t-badge" data-k="badge.text" placeholder="NEW" maxlength="14" autocomplete="off"></div>
-            <div><label for="t-bc">Badge color</label><input type="color" id="t-bc" data-k="badge.color"></div>
-          </div>
-        </section>
-        <section class="card">
-          <p class="eyebrow">Send to YouTube</p>
-          <div class="row"><div class="grow"><label for="tdvid">Video</label><select id="tdvid"><option value="">Sign in and open Manage first</option></select></div></div>
-          <button class="btn" id="tdsend" type="button" style="margin-top:12px">Set as thumbnail</button>
-          <p class="msg" id="tdsmsg"></p>
-        </section>
-      </div>
-    </div>
     <details class="card" id="cmp">
-      <summary>Check or compare finished thumbnails</summary>
+      <summary>Check a thumbnail you already have</summary>
       <div class="grid2" style="margin-top:14px">
         <div><label class="drop" for="fa" id="da">Thumbnail A</label><input class="vh" type="file" id="fa" accept="image/png,image/jpeg,image/gif,image/webp"></div>
         <div><label class="drop" for="fb" id="db">Thumbnail B (optional)</label><input class="vh" type="file" id="fb" accept="image/png,image/jpeg,image/gif,image/webp"></div>
@@ -742,7 +763,7 @@ details.card summary{cursor:pointer;font-weight:600}
     <section class="card" id="trCard">
       <p class="eyebrow">Honest read</p>
       <p class="lead">An AI looks at the actual picture and says what a viewer sees in the first second, what works and what to change. It reads the image itself, not a checklist.</p>
-      <div class="fld" style="margin-top:12px"><div><label for="trsrc">Which thumbnail</label><select id="trsrc"><option value="designer">My designer thumbnail</option><option value="a">Thumbnail A</option><option value="b">Thumbnail B</option></select></div><div><label for="trti">Title it goes with</label><input type="text" id="trti" autocomplete="off" placeholder="uses your draft title if empty"></div></div>
+      <div class="fld" style="margin-top:12px"><div><label for="trsrc">Which thumbnail</label><select id="trsrc"><option value="a">Thumbnail A</option><option value="b">Thumbnail B</option></select></div><div><label for="trti">Title it goes with</label><input type="text" id="trti" autocomplete="off" placeholder="uses your draft title if empty"></div></div>
       <div class="row" style="margin-top:12px;align-items:center"><button class="btn" id="trgo" type="button">Read this thumbnail</button></div>
       <p class="msg" id="trmsg"></p>
       <p class="lnote needai" hidden>Needs the free AI key. The README explains it.</p>
@@ -797,7 +818,7 @@ details.card summary{cursor:pointer;font-weight:600}
   <section class="view" id="s-script">
     <div class="card" id="projcard" hidden>
       <p class="eyebrow" data-ic="file-text">Your scripts and production plans</p>
-      <div class="row" style="align-items:flex-end"><div class="grow"><label for="projsel">Saved in this browser</label><select id="projsel"></select></div>
+      <div class="row" style="align-items:flex-end"><div class="grow"><label for="projsel">Saved projects</label><select id="projsel"></select></div>
       <button class="btn ghost" id="projopen" type="button">Open</button><button class="btn ghost" id="projdel" type="button">Delete</button></div>
       <p class="msg" id="projmsg"></p>
     </div>
@@ -809,7 +830,9 @@ details.card summary{cursor:pointer;font-weight:600}
         <button type="button" data-scmode="trending" aria-pressed="false">From trending</button>
       </div>
       <div id="sc-own" style="margin-top:14px">
-        <label for="sctopic">What is the video about?</label>
+        <label for="scfrom">Start from</label>
+        <select id="scfrom"><option value="">A new idea (write it below)</option></select>
+        <label for="sctopic" style="margin-top:12px">What is the video about?</label>
         <textarea id="sctopic" rows="4" maxlength="1500" placeholder="The subject, the story or the question. For example: how I spent a week in Lisbon on $70 and what surprised me."></textarea>
         <label for="scpoints" style="margin-top:12px">Points it must cover (optional)</label>
         <textarea id="scpoints" rows="3" maxlength="1500" placeholder="Facts, moments or steps, in order. It will not invent facts you do not give it."></textarea>
@@ -953,7 +976,7 @@ details.card summary{cursor:pointer;font-weight:600}
   <section class="card">
     <p class="eyebrow" data-ic="calendar">Content planner</p>
     <h2 class="h2">From idea to published</h2>
-    <p class="lead">Move each video through its stages. Nothing here changes YouTube. It is your own plan, saved in this browser.</p>
+    <p class="lead">Move each video through its stages. Nothing here changes YouTube. It is your own plan, saved automatically.</p>
     <form id="pform" class="fld" style="margin-top:12px;align-items:end">
       <div style="grid-column:span 2"><label for="ptitle">New card</label><input type="text" id="ptitle" placeholder="Working title" maxlength="120" autocomplete="off" required></div>
       <div><label for="pformat">Format</label><select id="pformat"><option value="long">Long</option><option value="short">Short</option></select></div>
@@ -987,30 +1010,41 @@ details.card summary{cursor:pointer;font-weight:600}
     <div class="seg" role="group" aria-label="Manage"><button type="button" data-mseg="videos" aria-pressed="true">Videos</button><button type="button" data-mseg="comments" aria-pressed="false">Comments</button><button type="button" data-mseg="audit" aria-pressed="false">Audit</button></div>
     <section class="view" id="m-videos">
       <section class="card editor" id="ved" hidden>
-        <div class="row" style="align-items:center;margin-bottom:12px"><p class="eyebrow" style="margin:0;flex:1">Edit video</p><button class="btn ghost small" id="vclose" type="button">Close</button></div>
-        <div class="grid2">
-          <div>
-            <label for="vt">Title</label><input type="text" id="vt" maxlength="100" autocomplete="off">
-            <p class="count" id="vtc" style="margin-top:4px"></p>
-            <label for="vd" style="margin-top:12px">Description</label><textarea id="vd" rows="7"></textarea>
-            <p class="count" id="vdc" style="margin-top:4px"></p>
-            <label for="vg" style="margin-top:12px">Tags (separate with commas)</label><textarea id="vg" rows="3"></textarea>
-            <p class="count" id="vgc" style="margin-top:4px"></p>
-            <div class="row" style="margin-top:14px"><button class="btn" id="vsave" type="button">Save to YouTube</button><button class="btn ghost" id="vtitle" type="button">Check title</button><button class="btn ghost" id="vdesc" type="button">Write description (AI)</button><button class="btn" id="vopt" type="button">Optimize for search</button><button class="btn ghost" id="vdoc" type="button">Diagnose this video</button></div>
-            <p class="msg" id="vmsg"></p>
-          </div>
-          <div>
-            <p class="eyebrow" data-ic="image">Thumbnail</p>
-            <img class="thprev" id="vth" alt="Current thumbnail">
-            <div class="row" style="margin-top:12px"><label class="btn ghost small" for="vthf" style="margin:0;display:inline-flex;align-items:center">Choose image</label><input class="vh" type="file" id="vthf" accept="image/png,image/jpeg,image/gif"><button class="btn small" id="vthup" type="button" disabled>Upload thumbnail</button><button class="btn ghost small" id="vdesign" type="button">Design one</button></div>
-            <p class="msg" id="vthmsg"></p>
-            <button class="btn ghost small" id="vthsc" type="button" style="margin-top:6px">Score this thumbnail</button>
-            <div id="vthscres" style="margin-top:10px"></div>
-          </div>
+        <div class="edhead">
+          <div><p class="eyebrow">Editing this video</p><h2 class="h2" id="edname"></h2></div>
+          <button class="btn ghost small" id="vclose" type="button">Close</button>
         </div>
-      <div id="vdocbox" style="margin-top:20px;padding-top:18px;border-top:1px solid var(--line)">
+        <div class="seg" id="edtabs" role="group" aria-label="Tools for this video">
+          <button type="button" data-ed="details" aria-pressed="true">Details</button>
+          <button type="button" data-ed="titles" aria-pressed="false">Titles</button>
+          <button type="button" data-ed="desc" aria-pressed="false">Description</button>
+          <button type="button" data-ed="opt" aria-pressed="false">Optimize</button>
+          <button type="button" data-ed="thumb" aria-pressed="false">Thumbnail</button>
+          <button type="button" data-ed="doctor" aria-pressed="false">Doctor</button>
+        </div>
+        <div class="edpane" id="ed-details">
+          <label for="vt">Title</label><input type="text" id="vt" maxlength="100" autocomplete="off">
+          <p class="count" id="vtc" style="margin-top:4px"></p>
+          <label for="vd" style="margin-top:12px">Description</label><textarea id="vd" rows="9"></textarea>
+          <p class="count" id="vdc" style="margin-top:4px"></p>
+          <label for="vg" style="margin-top:12px">Tags (separate with commas)</label><textarea id="vg" rows="3"></textarea>
+          <p class="count" id="vgc" style="margin-top:4px"></p>
+          <div class="row" style="margin-top:14px"><button class="btn" id="vsave" type="button">Save to YouTube</button></div>
+          <p class="msg" id="vmsg"></p>
+          <div class="seo" id="vseo"></div>
+        </div>
+        <div class="edpane" id="ed-titles" hidden></div>
+        <div class="edpane" id="ed-desc" hidden></div>
+        <div class="edpane" id="ed-opt" hidden></div>
+        <div class="edpane" id="ed-thumb" hidden>
+          <div class="edcur"><img class="thprev" id="vth" alt="Current thumbnail"><div><p class="eyebrow">Current thumbnail</p><button class="btn ghost small" id="vthsc" type="button">Score this thumbnail</button><p class="msg" id="vthmsg"></p><div id="vthscres"></div></div></div>
+          <div id="ed-thumb-host"></div>
+        </div>
+        <div class="edpane" id="ed-doctor" hidden>
+          <div class="row" style="margin-bottom:10px"><button class="btn" id="vdoc" type="button">Diagnose this video</button></div>
+      <div id="vdocbox">
         <p class="eyebrow" data-ic="alert">Video doctor</p>
-        <p class="lnote" style="margin-top:0">Reads your own analytics for this one video and compares it with your channel's usual numbers. Press <b>Diagnose this video</b> above.</p>
+        <p class="lnote" style="margin-top:0">Reads your own analytics for this one video and compares it with your channel's usual numbers. Press <b>Diagnose this video</b>.</p>
         <p class="msg" id="vdocmsg" role="status"></p>
         <div id="vdocout"></div>
         <div id="vdocv" style="margin-top:18px;padding-top:14px;border-top:1px solid var(--line)">
@@ -1025,7 +1059,7 @@ details.card summary{cursor:pointer;font-weight:600}
           <div id="vdocvout"></div>
         </div>
       </div>
-      <div class="seo" id="vseo" style="margin-top:20px;padding-top:18px;border-top:1px solid var(--line)"></div>
+        </div>
       </section>
       <section class="card"><div id="vlist"></div><p class="msg" id="vlmsg"></p><button class="btn ghost" id="vmore" type="button" hidden style="margin-top:8px">Load more</button></section>
     </section>
@@ -1095,16 +1129,17 @@ details.card summary{cursor:pointer;font-weight:600}
       <div class="row" style="margin-top:12px"><button class="btn ghost" id="setcheck" type="button">Check again</button></div>
     </section>
     <section class="card">
-      <div class="eyebrow">This device</div>
-      <p class="lnote" style="margin-top:0">Saved here: your country, theme, menu size and the last things you searched. Nothing else is kept in the browser.</p>
+      <div class="eyebrow">Saved work</div>
+      <p class="lnote" style="margin-top:0" id="setsync">Checking where your work is saved…</p>
       <div class="row" style="margin-top:12px">
         <button class="btn ghost" id="setexport" type="button" data-ic="save">Export my data</button>
         <label class="btn ghost" for="setimport" style="cursor:pointer">Import a backup</label><input type="file" id="setimport" accept="application/json,.json" hidden>
         <button class="btn ghost" id="setimg" type="button" data-ic="image">Test image service</button>
-        <button class="btn ghost" id="setclear" type="button">Clear everything saved here</button>
+        <button class="btn ghost" id="setclear" type="button">Clear this browser's copy</button>
+        <button class="btn ghost" id="setdbdel" type="button" hidden>Delete my saved work from the database</button>
       </div>
       <p class="msg" id="setmsg"></p>
-      <p class="lnote">Your profile, ideas, scripts, scene plans and planner are saved in this browser only. Export a backup before you clear it or switch browsers.</p>
+      <p class="lnote">Your profile, ideas, scripts, scene plans and planner are always saved in this browser. When a database is connected they are saved there too, so another device or browser sees the same work. Export a backup now and then either way.</p>
     </section>
     <section class="card">
       <div class="eyebrow">About the numbers</div>
@@ -1160,7 +1195,7 @@ async function api(path,opts={}){
     if(appReady)showGate(MODE==='oauth'?'Your sign-in expired. Please sign in again.':'That access code did not work.');
     throw new Error(j.error||'Please sign in.');
   }
-  if(!r.ok)throw new Error(j.error||'Something went wrong.');
+  if(!r.ok){const e=new Error(j.error||'Something went wrong.');e.status=r.status;throw e}
   if(path.indexOf('/api/health')!==0)refreshStatus();
   return j;
 }
@@ -1226,21 +1261,26 @@ function go(name){
   if(!TABS.includes(name))name='home';
   TABS.forEach(t=>{$('#v-'+t).hidden=t!==name});
   $$('.sitem[data-tab]').forEach(b=>{if(b.dataset.tab===name)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+  const CR={home:['Overview','Home'],assistant:['Overview','Assistant'],ideas:['Discover','Ideas'],research:['Discover','Research'],trending:['Discover','Trending'],rivals:['Discover','Rivals'],create:['Work','Studio'],manage:['Work','Manage'],planner:['Work','Planner'],settings:['Account','Settings']}[name]||['',''];
+  $('#crg').textContent=CR[0];$('#crn').textContent=CR[1];
   if(typeof sideOpen==='function')sideOpen(false);
   window.scrollTo(0,0);
   if(appReady)onTab(name);
 }
 $$('.sitem[data-tab]').forEach(b=>b.addEventListener('click',()=>{if(location.hash.slice(1)===b.dataset.tab)go(b.dataset.tab);else location.hash=b.dataset.tab}));
 addEventListener('hashchange',()=>go(location.hash.slice(1)));
-function seg(name){SEGS.forEach(s=>{$('#s-'+s).hidden=s!==name});$$('[data-seg]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.seg===name));if(name==='thumb'){drawSoon();if(typeof tgOpen==='function')tgOpen()}}
+let segCur='script';
+function seg(name){segCur=name;SEGS.forEach(s=>{const n=$('#s-'+s);if(n.dataset.mounted)return;n.hidden=s!==name});$$('[data-seg]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.seg===name));if(name==='thumb'){if(typeof tgOpen==='function')tgOpen()}}
 $$('[data-seg]').forEach(b=>b.addEventListener('click',()=>seg(b.dataset.seg)));
 function mseg(name){$('#m-videos').hidden=name!=='videos';$('#m-comments').hidden=name!=='comments';$('#m-audit').hidden=name!=='audit';$$('[data-mseg]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mseg===name));if(name==='comments'&&!cState.loaded)loadComments(false)}
 $$('[data-mseg]').forEach(b=>b.addEventListener('click',()=>mseg(b.dataset.mseg)));
 const signedIn=()=>MODE==='oauth'&&ME.signedIn;
 function onTab(name){
+  if(name!=='manage'&&typeof mountBack==='function')mountBack();
   if(name==='manage'){
     $('#mgSetup').hidden=signedIn();$('#mgMain').hidden=!signedIn();
     if(signedIn()&&!vState.loaded)loadVideos(false);
+    if(typeof edOpen==='function'&&edOpen())edTab(ED.tab);
   }
   if(name==='rivals'&&!autoRivalsDone&&signedIn()){autoRivalsDone=true;findRivals()}
   if(name==='trending'&&!tState.loaded)loadTrending();
@@ -1253,6 +1293,7 @@ function enterApp(){
   if(signedIn()){$('#uname').textContent=ME.email||ME.name||'';const p=safeUrl(ME.picture);$('#uimg').hidden=!p;if(p)$('#uimg').src=p}
   refreshStatus();
   go(location.hash.slice(1));
+  if(typeof wsSync==='function')wsSync();
   if(signedIn()){$('#homeConnect').hidden=true;loadHome()}
   else{$('#homeConnect').hidden=false;const last=store.get('lastq','');if(last){$('#hq').value=last;lookupPublic(last)}}
 }
@@ -1432,8 +1473,6 @@ function renderKeyword(q,s,k){
   $('#ktlist').innerHTML=res.map(r=>`<div class="vrow" data-vid="${esc(r.id)}"><a href="https://www.youtube.com/watch?v=${esc(r.id)}" target="_blank" rel="noopener noreferrer">${esc(r.title)}</a>${kindTag(r)}${r.beatChannel?'<span class="tag">Beat own size</span>':''}<div class="meta">${esc(r.channel)} · ${subsText(r.subs)} subs · ${fmt(r.views)} views · ${ageText(r.ageDays)}${r.vph!=null?' · '+fmt(r.vph)+' views/hour':''}${durText(r)}<span class="thsc" hidden></span></div><button class="btn ghost small" type="button" data-remix="${esc(r.id)}" style="margin-top:8px">Remix</button></div>`).join('');
 }
 $('#ksug').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('#kt').value=b.dataset.q;$('#kf').requestSubmit()});
-$('#kuse').addEventListener('click',()=>{$('#tlq').value=lastKeyword;renderNiche(lastKeyword,lastResearch.k,(lastResearch.s&&lastResearch.s.suggestions)||[]);$('#tk').value=lastKeyword;renderTitle();seg('titles');location.hash='create'});
-$('#qf').addEventListener('submit',e=>{e.preventDefault();$('#kt').value=$('#qk').value.trim();extraK=[];buildK();location.hash='research';$('#kf').requestSubmit()});
 
 /* ---------------- thumbnail check (uploaded files) ---------------- */
 function analyzeSource(src,w,h,bytes,opts){opts=opts||{};
@@ -1487,149 +1526,7 @@ function renderCompare(){
 }));
 $('#ti').addEventListener('input',()=>{if(thumbs.a||thumbs.b)renderCompare()});
 
-/* ---------------- thumbnail designer ---------------- */
-const W=1280,H=720;
-const FONTS=[{n:'Anton',w:400},{n:'Bebas Neue',w:400},{n:'Archivo Black',w:400},{n:'Inter',w:900}];
-const GRADS=[['#1b1f3a','#e53935'],['#0f2027','#2c7a9b'],['#ff9a00','#ff3d00'],['#42275a','#c06c84'],['#101010','#4a4a4a'],['#0a7d5c','#02343f']];
-const TD={bg:{grad:0,img:null,zoom:100,x:0,y:0,bright:0,contrast:0,sat:0,vig:true},
-  subj:{img:null,side:'right',scale:100,x:0,y:0,glow:true,flip:false},
-  t:{text:'BIG RESULT\nIN 30 DAYS',font:'Anton',caps:true,size:150,color:'#ffffff',outline:'#000000',hiOn:true,hi:'#ffe14d',align:'left',v:'middle',dx:0,dy:0},
-  badge:{text:'',color:'#f23c30'},guide:true};
-const getPath=(o,p)=>p.split('.').reduce((a,k)=>a&&a[k],o);
-const setPath=(o,p,v)=>{const ks=p.split('.'),l=ks.pop();ks.reduce((a,k)=>a[k],o)[l]=v};
-let bgCanvas=null,bgDirty=true,drawQueued=false;
-function drawSoon(){if(drawQueued)return;drawQueued=true;requestAnimationFrame(()=>{drawQueued=false;drawDesign()})}
-$$('[data-k]').forEach(el=>{
-  const v=getPath(TD,el.dataset.k);
-  if(el.type==='checkbox')el.checked=!!v;else if(v!=null)el.value=v;
-  el.addEventListener('input',()=>{
-    const val=el.type==='checkbox'?el.checked:(el.type==='range'||el.type==='number')?Number(el.value):el.value;
-    setPath(TD,el.dataset.k,val);
-    if(el.dataset.k.startsWith('bg.'))bgDirty=true;
-    if(el.dataset.k==='t.font')ensureFont().then(drawSoon);
-    drawSoon();
-  });
-});
-$('#tdgrads').innerHTML=GRADS.map((g,i)=>`<button type="button" class="sw" data-g="${i}" aria-label="Background style ${i+1}" aria-pressed="${i===0}" style="background:linear-gradient(135deg,${g[0]},${g[1]})"></button>`).join('');
-$('#tdgrads').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;TD.bg.grad=Number(b.dataset.g);TD.bg.img=null;$('#tdbgl').textContent='Upload a background image';$$('#tdgrads .sw').forEach(s=>s.setAttribute('aria-pressed',s===b));bgDirty=true;drawSoon()});
-function loadImg(file,cb){const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>cb({el:im,w:im.naturalWidth,h:im.naturalHeight});im.src=fr.result};fr.readAsDataURL(file)}
-$('#tdbg').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;loadImg(f,im=>{TD.bg.img=im;$('#tdbgl').textContent='Background: '+f.name;bgDirty=true;drawSoon()})});
-$('#tdsj').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;loadImg(f,im=>{TD.subj.img=im;$('#tdsjl').textContent='Photo: '+f.name;drawSoon()})});
-$('#tdsjx').addEventListener('click',()=>{TD.subj.img=null;$('#tdsjl').textContent='Upload a photo with no background (PNG)';$('#tdsj').value='';drawSoon()});
-async function ensureFont(){const f=FONTS.find(x=>x.n===TD.t.font)||FONTS[0];try{await document.fonts.load(f.w+' 100px "'+f.n+'"')}catch(e){}}
-function buildBg(){
-  const c=bgCanvas||(bgCanvas=document.createElement('canvas'));c.width=W;c.height=H;const x=c.getContext('2d'),b=TD.bg;
-  const g=GRADS[b.grad]||GRADS[0],lg=x.createLinearGradient(0,0,W,H);lg.addColorStop(0,g[0]);lg.addColorStop(1,g[1]);x.fillStyle=lg;x.fillRect(0,0,W,H);
-  if(b.img){const s=Math.max(W/b.img.w,H/b.img.h)*b.zoom/100,dw=b.img.w*s,dh=b.img.h*s;x.drawImage(b.img.el,(W-dw)/2+b.x*6.4,(H-dh)/2+b.y*3.6,dw,dh)}
-  if(b.bright||b.contrast||b.sat){
-    const im=x.getImageData(0,0,W,H),d=im.data,br=b.bright*2.55,cc=b.contrast*2.55,cf=(259*(cc+255))/(255*(259-cc)),sa=1+b.sat/100;
-    for(let i=0;i<d.length;i+=4){
-      let r=d[i]+br,g2=d[i+1]+br,bl=d[i+2]+br;
-      r=cf*(r-128)+128;g2=cf*(g2-128)+128;bl=cf*(bl-128)+128;
-      const gr=0.299*r+0.587*g2+0.114*bl;r=gr+(r-gr)*sa;g2=gr+(g2-gr)*sa;bl=gr+(bl-gr)*sa;
-      d[i]=r<0?0:r>255?255:r;d[i+1]=g2<0?0:g2>255?255:g2;d[i+2]=bl<0?0:bl>255?255:bl;
-    }
-    x.putImageData(im,0,0);
-  }
-  if(b.vig){const rg=x.createRadialGradient(W/2,H/2,H*0.35,W/2,H/2,W*0.7);rg.addColorStop(0,'rgba(0,0,0,0)');rg.addColorStop(1,'rgba(0,0,0,.55)');x.fillStyle=rg;x.fillRect(0,0,W,H)}
-  bgDirty=false;
-}
-function renderScene(x,preview){
-  if(bgDirty||!bgCanvas)buildBg();
-  x.clearRect(0,0,W,H);x.drawImage(bgCanvas,0,0);
-  const s=TD.subj;
-  if(s.img){
-    const h=H*s.scale/100,w=s.img.w*h/s.img.h,cx={left:.27,center:.5,right:.73}[s.side]*W+s.x*6.4,bottom=H+s.y*3.6;
-    x.save();x.translate(cx,bottom);if(s.flip)x.scale(-1,1);
-    if(s.glow){x.shadowColor='rgba(255,255,255,.9)';x.shadowBlur=34;x.drawImage(s.img.el,-w/2,-h,w,h)}
-    x.shadowBlur=0;x.shadowColor='transparent';x.drawImage(s.img.el,-w/2,-h,w,h);x.restore();
-  }
-  const t=TD.t,f=FONTS.find(q=>q.n===t.font)||FONTS[0];
-  const raw=t.text.split('\n').slice(0,4).map(l=>t.caps?l.toUpperCase():l).filter((l,i,a)=>l.trim()||a.length===1);
-  if(raw.join('').trim()){
-    let x0=60,x1=W-60;
-    if(s.img&&s.side==='right')x1=W*0.64;else if(s.img&&s.side==='left')x0=W*0.38;
-    const regionW=x1-x0;
-    x.font=`${f.w} ${t.size}px "${f.n}", Impact, "Arial Black", sans-serif`;
-    const widest=Math.max(...raw.map(l=>x.measureText(l).width))+t.size*0.14;
-    const fs=Math.round(t.size*Math.min(1,regionW/widest)),lh=fs*1.04,total=lh*raw.length;
-    x.font=`${f.w} ${fs}px "${f.n}", Impact, "Arial Black", sans-serif`;
-    x.textBaseline='top';x.textAlign=t.align;x.lineJoin='round';
-    const ax=(t.align==='left'?x0:t.align==='right'?x1:(x0+x1)/2)+t.dx;
-    let y=(t.v==='top'?48:t.v==='bottom'?H-48-total:(H-total)/2)+t.dy;
-    raw.forEach((line,i)=>{
-      const col=t.hiOn&&raw.length>1&&i===raw.length-1?t.hi:t.color;
-      x.save();x.lineWidth=fs*0.16;x.strokeStyle=t.outline;x.shadowColor='rgba(0,0,0,.55)';x.shadowBlur=16;x.shadowOffsetY=6;x.strokeText(line,ax,y);x.restore();
-      x.fillStyle=col;x.fillText(line,ax,y);y+=lh;
-    });
-  }
-  if(TD.badge.text.trim()){
-    const label=TD.badge.text.toUpperCase();x.font='400 54px "Anton", Impact, sans-serif';x.textBaseline='middle';x.textAlign='left';
-    const bw=x.measureText(label).width+48;x.fillStyle=TD.badge.color;
-    x.beginPath();if(x.roundRect)x.roundRect(48,36,bw,84,14);else x.rect(48,36,bw,84);x.fill();
-    x.fillStyle='#fff';x.fillText(label,72,80);
-  }
-  if(preview&&TD.guide){x.save();x.fillStyle='rgba(255,60,60,.22)';x.fillRect(W-210,H-84,190,64);x.setLineDash([8,6]);x.strokeStyle='rgba(255,255,255,.8)';x.lineWidth=2;x.strokeRect(W-210,H-84,190,64);x.setLineDash([]);x.fillStyle='#fff';x.font='600 20px Inter, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('timestamp',W-115,H-52);x.restore()}
-}
-function drawDesign(){const c=$('#tdc');if(c&&c.getContext)renderScene(c.getContext('2d'),true)}
-async function exportJPEG(){
-  await ensureFont();
-  const c=document.createElement('canvas');c.width=W;c.height=H;renderScene(c.getContext('2d'),false);
-  let q=0.92;
-  for(;;){
-    const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',q));
-    if(!blob)throw new Error('Your browser could not export the image.');
-    if(blob.size<=1.9*1048576||q<=0.5)return{blob,canvas:c};
-    q-=0.08;
-  }
-}
 const blobToDataURL=b=>new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=rej;fr.readAsDataURL(b)});
-$('#tddl').addEventListener('click',async()=>{
-  setMsg('#tdmsg','Preparing…');
-  try{const {blob}=await exportJPEG();const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='thumbnail.jpg';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);setMsg('#tdmsg','Saved as thumbnail.jpg ('+(blob.size/1048576).toFixed(2)+' MB).')}
-  catch(err){setMsg('#tdmsg',err.message,true)}
-});
-$('#tdcheck').addEventListener('click',async()=>{
-  try{const {blob,canvas}=await exportJPEG();const r=analyzeSource(canvas,W,H,blob.size);$('#tdcheckres').innerHTML=`<li><span class="mk"></span><span><b>Design score ${r.score}</b></span></li>`+okRows(r.rows);setMsg('#tdmsg','')}
-  catch(err){setMsg('#tdmsg',err.message,true)}
-});
-function punchy(src){
-  const clean=src.replace(/\([^)]*\)|\[[^\]]*\]/g,' ').replace(/[^\w\s%$'’-]/g,' ').replace(/\s+/g,' ').trim();
-  const words=clean.split(' ').filter(Boolean),keep=words.filter(w=>!STOPF.has(w.toLowerCase())||/\d/.test(w));
-  const opts=[];
-  if(keep.length>=2)opts.push(keep.slice(0,3).join(' '));
-  const ni=keep.findIndex(w=>/^\d/.test(w));if(ni>=0&&keep.length>ni+1)opts.push(keep.slice(ni,ni+3).join(' '));
-  if(keep.length>=4)opts.push(keep.slice(-3).join(' '));
-  if(keep.length===1)opts.push(keep[0]);
-  return [...new Set(opts.map(o=>o.trim()).filter(Boolean))].slice(0,3);
-}
-function breakLines(t){const w=t.split(' ');if(t.length<=12||w.length<2)return t;const mid=Math.ceil(w.length/2);return w.slice(0,mid).join(' ')+'\n'+w.slice(mid).join(' ')}
-$('#tdsug').addEventListener('click',()=>{
-  const o=punchy($('#tdsrc').value);
-  $('#tdchips').innerHTML=o.length?o.map(x=>`<button type="button" class="chip" data-t="${esc(breakLines(x))}">${esc(x)}</button>`).join(''):'<span class="empty">Paste a longer title to get ideas.</span>';
-});
-$('#tdchips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;TD.t.text=b.dataset.t;$('#tdtext').value=TD.t.text;drawSoon()});
-function twoStep(btn,armedLabel,action){
-  let timer=null,armed=false;const orig=btn.textContent;
-  const reset=()=>{armed=false;btn.textContent=orig;btn.classList.remove('armed')};
-  btn.addEventListener('click',async()=>{
-    if(!armed){armed=true;btn.textContent=armedLabel;btn.classList.add('armed');timer=setTimeout(reset,6000);return}
-    clearTimeout(timer);reset();await action();
-  });
-}
-function fillVideoPicker(){
-  const sel=$('#tdvid'),keep=sel.value;
-  sel.innerHTML=vState.list.length?vState.list.map(v=>`<option value="${esc(v.id)}">${esc(v.title)}</option>`).join(''):'<option value="">Sign in and open Manage first</option>';
-  if(keep&&vState.list.some(v=>v.id===keep))sel.value=keep;
-}
-twoStep($('#tdsend'),'Confirm: replace thumbnail on YouTube',async()=>{
-  const id=$('#tdvid').value;if(!id){setMsg('#tdsmsg','Pick a video first. Open the Manage tab to load your videos.',true);return}
-  setMsg('#tdsmsg','Uploading…');
-  try{const {blob}=await exportJPEG();await api('/api/my/video/thumbnail',{method:'POST',body:{id,image:await blobToDataURL(blob)}});setMsg('#tdsmsg','Done. The new thumbnail is live. It can take a minute to show.');const v=vState.list.find(x=>x.id===id);if(v)v.thumb='https://i.ytimg.com/vi/'+id+'/mqdefault.jpg?'+Date.now()}
-  catch(err){setMsg('#tdsmsg',err.message,true)}
-});
-ensureFont().then(drawSoon);
-drawSoon();
 
 /* ---------------- best time ---------------- */
 const DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],DAYFULL=['Sundays','Mondays','Tuesdays','Wednesdays','Thursdays','Fridays','Saturdays'];
@@ -1731,7 +1628,7 @@ async function loadVideos(more){
   try{
     const r=await api('/api/my/videos'+(more&&vState.next?'?pageToken='+enc(vState.next):''));
     vState.list=more?vState.list.concat(r.videos):r.videos;vState.next=r.next;vState.loaded=true;
-    renderVideos();fillVideoPicker();setMsg('#vlmsg',vState.list.length?'':'No videos found on this channel.');
+    renderVideos();tgOpen();setMsg('#vlmsg',vState.list.length?'':'No videos found on this channel.');
   }catch(err){setMsg('#vlmsg',err.message,true)}
   finally{$('#vmore').disabled=false}
 }
@@ -1751,38 +1648,30 @@ let seoT=0;
 ['#vt','#vd','#vg'].forEach(s=>$(s).addEventListener('input',()=>{editorCounts();clearTimeout(seoT);seoT=setTimeout(renderSeo,250)}));
 function openEditor(id){
   const v=vState.list.find(x=>x.id===id);if(!v)return;
-  vState.cur=v;vState.thumbData=null;
+  vState.cur=v;vState.thumbData=null;edReset();
   $('#ved').hidden=false;$('#vt').value=v.title;$('#vd').value=v.description;$('#vg').value=v.tags.join(', ');
-  $('#vth').src=safeUrl(v.thumb);$('#vthup').disabled=true;$('#vthf').value='';setMsg('#vmsg','');setMsg('#vthmsg','');$('#vthscres').innerHTML='';$('#vdocout').innerHTML='';setMsg('#vdocmsg','');$('#vdocvout').innerHTML='';setMsg('#vdocvmsg','');$('#vdoctx').value='';editorCounts();renderSeo();
+  $('#vth').src=safeUrl(v.thumb);setMsg('#vmsg','');setMsg('#vthmsg','');$('#vthscres').innerHTML='';$('#vdocout').innerHTML='';setMsg('#vdocmsg','');$('#vdocvout').innerHTML='';setMsg('#vdocvmsg','');$('#vdoctx').value='';editorCounts();renderSeo();
+  $('#edname').textContent=v.title;ED.tab='details';edTab('details');
   $('#ved').scrollIntoView({behavior:'smooth',block:'start'});
 }
-$('#vclose').addEventListener('click',()=>{$('#ved').hidden=true;vState.cur=null});
-$('#vtitle').addEventListener('click',()=>{$('#ti').value=$('#vt').value;$('#tk').value='';renderTitle();seg('titles');location.hash='create'});
+$('#vclose').addEventListener('click',()=>{mountBack();$('#ved').hidden=true;vState.cur=null});
+function twoStep(btn,armedLabel,action){
+  let timer=null,armed=false;const orig=btn.textContent;
+  const reset=()=>{armed=false;btn.textContent=orig;btn.classList.remove('armed')};
+  btn.addEventListener('click',async()=>{
+    if(!armed){armed=true;btn.textContent=armedLabel;btn.classList.add('armed');timer=setTimeout(reset,6000);return}
+    clearTimeout(timer);reset();await action();
+  });
+}
 twoStep($('#vsave'),'Confirm: update this video on YouTube',async()=>{
   const v=vState.cur;if(!v)return;
   setMsg('#vmsg','Saving to YouTube…');
   try{
     const body={id:v.id,title:$('#vt').value.trim(),description:$('#vd').value,tags:tagsOf($('#vg').value)};
     const r=await api('/api/my/video/update',{method:'POST',body});
-    v.title=r.title;v.description=body.description;v.tags=body.tags;renderVideos();fillVideoPicker();setMsg('#vmsg','Saved. The video on YouTube is updated.');
+    v.title=r.title;v.description=body.description;v.tags=body.tags;renderVideos();tgOpen();setMsg('#vmsg','Saved. The video on YouTube is updated.');
   }catch(err){setMsg('#vmsg',err.message,true)}
 });
-$('#vthf').addEventListener('change',e=>{
-  const f=e.target.files[0];if(!f)return;
-  if(f.size>2*1048576){setMsg('#vthmsg','That image is over 2 MB. YouTube does not accept it.',true);$('#vthup').disabled=true;return}
-  blobToDataURL(f).then(u=>{vState.thumbData=u;$('#vth').src=u;$('#vthup').disabled=false;setMsg('#vthmsg','Preview only. Nothing is changed until you upload.')});
-});
-twoStep($('#vthup'),'Confirm: replace thumbnail on YouTube',async()=>{
-  const v=vState.cur;if(!v||!vState.thumbData)return;
-  setMsg('#vthmsg','Uploading…');
-  try{await api('/api/my/video/thumbnail',{method:'POST',body:{id:v.id,image:vState.thumbData}});setMsg('#vthmsg','Done. The new thumbnail is live. It can take a minute to show.');$('#vthup').disabled=true}
-  catch(err){setMsg('#vthmsg',err.message,true)}
-});
-$('#vdesign').addEventListener('click',()=>{
-  const v=vState.cur;if(!v)return;
-  $('#tdsrc').value=v.title;$('#tdsug').click();fillVideoPicker();$('#tdvid').value=v.id;seg('thumb');location.hash='create';
-});
-
 /* ---------------- manage: comments ---------------- */
 const cState={list:[],next:null,loaded:false};
 async function loadComments(more){
@@ -2029,7 +1918,7 @@ $('#tnf').addEventListener('submit',async e=>{
 });
 document.addEventListener('click',async e=>{
   const k=e.target.closest('.kw');
-  if(k&&k.dataset.kw){$('#kt').value=k.dataset.kw;extraK=[];buildK();location.hash='research';$('#kf').requestSubmit();return}
+  if(k&&k.dataset.kw){copyText(k.dataset.kw,k.querySelector('.t')||k,'Copied');return}
   const b=e.target.closest('[data-sc]');
   if(b){
     const badge=b.parentElement.querySelector('.thsc');b.disabled=true;b.textContent='Scoring…';
@@ -2102,17 +1991,34 @@ $('#vseo').addEventListener('click',e=>{
 function renderCIdeas(){
   const qs=cState.list.filter(c=>!c.mine&&/\?/.test(c.text||'')&&c.text.length>=15&&c.text.length<=240).map(c=>({q:((c.text.match(/[^.!?\n]*\?/)||[c.text])[0]||'').trim(),author:c.author,likes:c.likes})).filter(x=>x.q.length>=12).slice(0,8);
   $('#cideas').hidden=!qs.length;
-  $('#cideal').innerHTML=qs.map((x,i)=>`<div class="vrow"><div>${esc(x.q)}</div><div class="meta">${esc(x.author)} · ${fmt(x.likes)} likes</div><button class="btn ghost small" type="button" data-cq="${i}" style="margin-top:8px">Turn into a video idea</button></div>`).join('');
+  $('#cideal').innerHTML=qs.map((x,i)=>`<div class="vrow"><div>${esc(x.q)}</div><div class="meta">${esc(x.author)} · ${fmt(x.likes)} likes</div><button class="btn ghost small" type="button" data-cq="${i}" style="margin-top:8px">Save as a video idea</button></div>`).join('');
   $('#cideal').dataset.qs=JSON.stringify(qs.map(x=>x.q));
 }
 $('#cideal').addEventListener('click',e=>{
   const b=e.target.closest('[data-cq]');if(!b)return;
   const q=JSON.parse($('#cideal').dataset.qs||'[]')[Number(b.dataset.cq)]||'';
   const cleanQ=q.replace(/^(hi|hello|hey|please|pls|bro|sir|nice video)[\s,!.]*/i,'').replace(/\?+$/,'').trim();
-  $('#ti').value=titleCase(cleanQ.slice(0,90))+'?';$('#tk').value='';renderTitle();seg('titles');location.hash='create';
+  const title=titleCase(cleanQ.slice(0,90))+'?';
+  if(wd().ideas.some(x=>x.title===title)){b.textContent='Already in your ideas';return}
+  wd().ideas.push({id:uid(),title,topic:title,format:'long',type:'evergreen',status:'saved',angle:'A question from your own comments: "'+q.slice(0,200)+'"',whyItMatters:'Someone in your audience asked this.',supporting:[],basedOn:[],discoveredAt:new Date().toISOString()});
+  wsSave();b.textContent='Saved to your ideas';b.disabled=true;
 });
 
 /* ---- rivals: recent uploads and speed ---- */
+const RSTOP=new Set('the and for with from this that these those how why what when where who your you our are was were not but into about than then just have has had will can could should would more most very new best again over under they them their there here also only every each some many much such does did one two its a an of to in on is it at by as be do so if or no'.split(' '));
+const RDAY=['Sundays','Mondays','Tuesdays','Wednesdays','Thursdays','Fridays','Saturdays'];
+function rivalPatterns(list){
+  if(list.length<4)return '';
+  const ts=list.map(v=>Date.parse(v.publishedAt)).filter(Boolean).sort((a,b)=>a-b),weeks=Math.max(1,(ts[ts.length-1]-ts[0])/6048e5);
+  const per=ts.length>1?(ts.length-1)/weeks:0,known=list.filter(v=>v.durationSec>0),sh=known.filter(v=>v.short).length;
+  const dc={};list.forEach(v=>{const d=new Date(v.publishedAt).getUTCDay();dc[d]=(dc[d]||0)+1});
+  const topDay=Object.entries(dc).sort((a,b)=>b[1]-a[1])[0];
+  const wc={};list.forEach(v=>new Set(String(v.title).toLowerCase().match(/[a-z\u00C0-\u024F]{4,}/g)||[]).forEach(w=>{if(!RSTOP.has(w))wc[w]=(wc[w]||0)+1}));
+  const words=Object.entries(wc).filter(x=>x[1]>=2).sort((a,b)=>b[1]-a[1]).slice(0,5).map(x=>x[0]);
+  const fast=[...list].sort((a,b)=>b.vph-a.vph)[0];
+  const items=[per?'About '+(per>=1?per.toFixed(1):per.toFixed(2))+' uploads a week':'',topDay&&topDay[1]>=2?'Posts most on '+RDAY[+topDay[0]]+' (UTC)':'',known.length?sh+' of '+known.length+' recent videos are Shorts':'',words.length?'Keeps coming back to: '+words.join(', '):'',fast?'Fastest: '+fast.title.slice(0,60)+' ('+fmt(Math.round(fast.vph))+' views an hour)':''].filter(Boolean);
+  return '<div class="pat"><p class="eyebrow">Their pattern, from the last '+list.length+' uploads</p><ul class="checks">'+items.map(x=>'<li><span class="mk ok" aria-hidden="true">•</span><div>'+esc(x)+'</div></li>').join('')+'</ul></div>';
+}
 $('#cot').addEventListener('click',async e=>{
   const b=e.target.closest('[data-open]');if(!b)return;
   const box=b.closest('.vrow').querySelector('.ru');
@@ -2122,7 +2028,7 @@ $('#cot').addEventListener('click',async e=>{
     const d=await api('/api/channel?q='+enc(b.dataset.open));const now=Date.now();
     const list=(d.videos||[]).slice(0,8).map(v=>({...v,vph:v.views/Math.max(2,(now-Date.parse(v.publishedAt))/36e5)}));
     const m=med(list.map(v=>v.vph));
-    box.innerHTML=list.length?list.map(v=>`<div class="vrow"><a href="https://www.youtube.com/watch?v=${esc(v.id)}" target="_blank" rel="noopener noreferrer">${esc(v.title)}</a>${kindTag(v)}${m>0&&v.vph>=m*2?'<span class="tag pos">Hit</span>':''}<div class="meta">${fdate(v.publishedAt)} · ${fmt(v.views)} views · ${spd(v.vph)}${durText(v)}</div><button class="btn ghost small" type="button" data-remix="${esc(v.id)}" style="margin-top:6px">Remix</button></div>`).join('')+'<p class="lnote">"Hit" means at least twice this channel\'s typical speed. Study those topics and titles.</p>':'<p class="empty">No public videos found.</p>';
+    box.innerHTML=rivalPatterns(list)+(list.length?list.map(v=>`<div class="vrow"><a href="https://www.youtube.com/watch?v=${esc(v.id)}" target="_blank" rel="noopener noreferrer">${esc(v.title)}</a>${kindTag(v)}${m>0&&v.vph>=m*2?'<span class="tag pos">Hit</span>':''}<div class="meta">${fdate(v.publishedAt)} · ${fmt(v.views)} views · ${spd(v.vph)}${durText(v)}</div><button class="btn ghost small" type="button" data-remix="${esc(v.id)}" style="margin-top:6px">Remix</button></div>`).join('')+'<p class="lnote">"Hit" means at least twice this channel\'s typical speed. Study those topics and titles.</p>':'<p class="empty">No public videos found.</p>');
     box.hidden=false;b.textContent='Hide uploads';
   }catch(err){box.innerHTML='<p class="msg" style="color:var(--neg)">'+esc(err.message)+'</p>';box.hidden=false;b.textContent='Recent uploads'}
   finally{b.disabled=false}
@@ -2131,7 +2037,7 @@ $('#cot').addEventListener('click',async e=>{
 /* ---- free AI title writer ---- */
 let aiShown=[];
 function renderAi(list,kw,more){
-  const html=list.map(x=>`<div class="idea"><b>${esc(x.title)}</b>${x.why?`<p class="meta" style="margin-top:6px">${esc(x.why)}</p>`:''}<div class="row"><span class="sc">Title score ${scoreTitle(x.title,kw||'').score}</span><button class="btn ghost small" type="button" data-aiuse="${esc(x.title)}">Edit as a title</button></div></div>`).join('');
+  const html=list.map(x=>`<div class="idea"><b>${esc(x.title)}</b>${x.why?`<p class="meta" style="margin-top:6px">${esc(x.why)}</p>`:''}<div class="row"><span class="sc">Title score ${scoreTitle(x.title,kw||'').score}</span><button class="btn ghost small" type="button" data-aiuse="${esc(x.title)}">Edit as a title</button><button class="btn small ed-only" type="button" data-tuse="${esc(x.title)}">Use in this video</button></div></div>`).join('');
   $('#ailist').innerHTML=(more?$('#ailist').innerHTML:'')+html;$('#ailist').dataset.kw=kw||'';$('#aimore').hidden=false;
 }
 async function aiWrite(more){
@@ -2201,8 +2107,8 @@ async function thumbRead(src,title,box,msgSel,body0){
 $('#trgo').addEventListener('click',async()=>{
   const which=$('#trsrc').value,title=($('#trti').value||$('#ti').value||'').trim();
   let src=null;
-  if(which==='designer')src=$('#tdc');else if(thumbs[which])src=thumbs[which].src;
-  if(!src){setMsg('#trmsg',which==='designer'?'The designer is empty.':'Load Thumbnail '+which.toUpperCase()+' first in "Check or compare finished thumbnails".',true);return}
+  if(thumbs[which])src=thumbs[which].src;
+  if(!src){setMsg('#trmsg','Load Thumbnail '+which.toUpperCase()+' first, in "Check a thumbnail you already have" above.',true);return}
   const b=$('#trgo');b.disabled=true;await thumbRead(src,title,$('#trout'),'#trmsg');b.disabled=false;
 });
 $('#vthscres').addEventListener('click',async e=>{
@@ -2240,7 +2146,7 @@ function renderRemix(r){
   <section class="card"><p class="eyebrow">The video you picked</p><p style="margin:0"><b><a class="vl" href="https://www.youtube.com/watch?v=${esc(r.source.id)}" target="_blank" rel="noopener noreferrer">${esc(r.source.title)}</a></b></p><p class="meta" style="margin:4px 0 0">${esc(r.source.channel)} · ${fmt(r.source.views)} views · ${fmt(r.source.viewsPerDay)} a day · ${r.source.daysOld} days old</p>
     ${r.whyItWorked.length?`<p class="eyebrow" style="margin-top:16px">Why it worked</p><ul class="checks">${r.whyItWorked.map(x=>okLi(1,x)).join('')}</ul>`:''}
     ${r.yourAngle?`<p class="eyebrow" style="margin-top:16px">Your twist</p><p style="margin:0">${esc(r.yourAngle)}</p>`:''}</section>
-  ${r.titles.length?`<section class="card"><p class="eyebrow">Your titles</p>${r.titles.map(x=>`<div class="idea"><b>${esc(x.title)}</b>${x.why?`<p class="meta" style="margin-top:6px">${esc(x.why)}</p>`:''}<div class="row"><button class="btn ghost small" type="button" data-aiuse="${esc(x.title)}">Edit as a title</button></div></div>`).join('')}</section>`:''}
+  ${r.titles.length?`<section class="card"><p class="eyebrow">Your titles</p>${r.titles.map(x=>`<div class="idea"><b>${esc(x.title)}</b>${x.why?`<p class="meta" style="margin-top:6px">${esc(x.why)}</p>`:''}<div class="row"><button class="btn ghost small" type="button" data-rmcopy="${esc(x.title)}">Copy title</button></div></div>`).join('')}</section>`:''}
   ${(s.hook||s.beats.length)?`<section class="card"><div class="row" style="justify-content:space-between;align-items:center"><p class="eyebrow" style="margin:0">Your script${s.estimatedMinutes?' · about '+s.estimatedMinutes+' min':''}</p><button class="btn ghost small" id="rmcopy" type="button">Copy script</button></div>
     ${s.hook?`<div class="vrow"><b>Hook</b><p style="margin:6px 0 0;white-space:pre-wrap">${esc(s.hook)}</p></div>`:''}
     ${s.beats.map((x,i)=>`<div class="vrow"><b>${i+1}. ${esc(x.label)}</b>${x.purpose?`<div class="meta">${esc(x.purpose)}</div>`:''}<p style="margin:6px 0 0;white-space:pre-wrap">${esc(x.draft)}</p></div>`).join('')}
@@ -2248,16 +2154,22 @@ function renderRemix(r){
   ${(t.concept||t.layout)?`<section class="card"><p class="eyebrow">Your thumbnail plan</p>${t.concept?`<p style="margin:0 0 8px"><b>Idea:</b> ${esc(t.concept)}</p>`:''}${t.layout?`<p style="margin:0 0 8px"><b>Layout:</b> ${esc(t.layout)}</p>`:''}${t.text?`<p style="margin:0 0 8px"><b>Words on it:</b> ${esc(t.text)}</p>`:''}
     ${t.colors.length?`<div class="row" style="align-items:center;margin:8px 0">${t.colors.filter(hexOk).map(c=>`<span title="${esc(c)}" style="display:inline-block;width:34px;height:34px;border-radius:8px;background:${c};border:1px solid var(--line)"></span>`).join('')}</div>`:''}
     ${t.differences.length?`<p class="eyebrow" style="margin-top:12px">How it differs from the original</p><ul class="checks">${t.differences.map(x=>okLi(1,x)).join('')}</ul>`:''}
-    <div class="row" style="margin-top:12px"><button class="btn ghost small" id="rmdesign" type="button">Start this in the designer</button></div></section>`:''}
+    <div class="row" style="margin-top:12px"><button class="btn small" id="rmthumb" type="button">Make this thumbnail with AI</button></div><p class="msg" id="rmthumbmsg"></p><div id="rmthumbout"></div></section>`:''}
   ${r.originalityNotes.length?`<section class="card"><p class="eyebrow">Keeping it yours</p><ul class="checks">${r.originalityNotes.map(x=>okLi(2,x)).join('')}</ul></section>`:''}`;
 }
 $('#rmout').addEventListener('click',async e=>{
   if(e.target.closest('#rmcopy')&&rmLast){const t=remixText(rmLast),b=e.target.closest('#rmcopy');try{await navigator.clipboard.writeText(t);b.textContent='Copied'}catch(err){b.textContent='Select and copy the text instead'}return}
-  if(e.target.closest('#rmdesign')&&rmLast){
-    const t=rmLast.thumbnail,set=(k,v)=>{const el=document.querySelector('[data-k="'+k+'"]');if(el){el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}))}};
-    if(t.text)set('t.text',t.text);const cs=t.colors.filter(hexOk);if(cs[0])set('t.hi',cs[0]);
-    nav('create');seg('thumb');drawSoon();window.scrollTo({top:0,behavior:'smooth'});return}
-  const b=e.target.closest('[data-aiuse]');if(b){$('#ti').value=b.dataset.aiuse;$('#tk').value='';renderTitle();nav('create');seg('titles');$('#ti').scrollIntoView({behavior:'smooth',block:'center'})}
+  const cp=e.target.closest('[data-rmcopy]');if(cp){copyText(cp.dataset.rmcopy,cp,'Copied');return}
+  if(e.target.closest('#rmthumb')&&rmLast){
+    const btn=e.target.closest('#rmthumb'),t=rmLast.thumbnail,cs=t.colors.filter(hexOk),title=(rmLast.titles[0]&&rmLast.titles[0].title)||rmLast.source.title;
+    const prompt=('Thumbnail for a YouTube video titled "'+title+'". '+(t.concept||'')+' '+(t.layout?'Layout: '+t.layout+'. ':'')+(t.text?'Put these words on the image, large and readable: "'+t.text+'". ':'No text on the image. ')+(cs.length?'Main colours: '+cs.join(', ')+'. ':'')+'Original design, not a copy of any existing thumbnail.').slice(0,1500);
+    setBtnBusy(btn,true);setMsg('#rmthumbmsg','Making the image. This takes up to a minute…');
+    try{const r=await api('/api/ai/image',{method:'POST',body:{prompt}});const url=await tgScale(r.image,1280,720,.92);
+      $('#rmthumbout').innerHTML='<article class="gimg"><img src="'+url+'" alt="AI thumbnail made from the plan"><div class="row"><button class="btn small ghost" type="button" id="rmthumbagain">Another version</button><button class="btn small ghost" type="button" id="rmthumbdl">Download</button></div></article>';
+      $('#rmthumbout').dataset.url=url;setMsg('#rmthumbmsg','')}
+    catch(err){errBox('#rmthumbmsg',err)}finally{setBtnBusy(btn,false)}return}
+  if(e.target.closest('#rmthumbagain')){$('#rmthumb').click();return}
+  if(e.target.closest('#rmthumbdl')){const l=document.createElement('a');l.href=$('#rmthumbout').dataset.url;l.download='thumbnail.jpg';document.body.appendChild(l);l.click();l.remove();return}
 });
 
 /* ---------------- start ---------------- */
@@ -2273,7 +2185,6 @@ const copyText=async(t,btn,ok)=>{const old=btn.innerHTML;try{await navigator.cli
 document.addEventListener('click',e=>{
   const h=e.target.closest('[data-ht]');if(h){copyText('#'+h.dataset.ht,h,'Copied #'+h.dataset.ht);return}
   const c=e.target.closest('[data-hcopy]');if(c){const r=c.dataset.hcopy==='niche'?tnLast:tState.r;const t=((r&&r.hashtags)||[]).slice(0,5).map(x=>'#'+x.tag).join(' ');if(t)copyText(t,c);return}
-  const w=e.target.closest('[data-hwrite]');if(w){$('#dhsrc').value=w.dataset.hwrite;location.hash='create';seg('desc');if(!$('#dti').value)$('#dti').value=$('#ti').value||'';window.scrollTo({top:0,behavior:'smooth'});$('#dab').focus()}
 });
 async function gatherHashtags(src,kw){
   if(src==='none')return [];
@@ -2296,7 +2207,7 @@ async function gatherHashtags(src,kw){
 }
 const dcount=()=>{$('#dtc').textContent=$('#dtext').value.length+' / 5,000'};
 function renderDesc(r){
-  dState.last=r;const editing=!$('#ved').hidden&&vState.cur;
+  dState.last=r;const editing=!!ED.mounted&&!!vState.cur;
   const chips=r.hashtags.length?r.hashtags.map(h=>`<span class="tag ${h.trending?'pos':'plain'}" style="margin:0 8px 8px 0">#${esc(h.tag)} · ${h.trending?'trending now':'fits the topic'}</span>`).join(''):'<span class="count">No hashtags fit this video.</span>';
   const skipped=r.skipped.length?`<p class="lnote">Left out because they do not fit: ${r.skipped.map(x=>'#'+esc(x.tag)+(x.why?' ('+esc(x.why)+')':'')).join(', ')}.</p>`:'';
   const notes=(r.notes||[]).map(n=>`<p class="lnote">${esc(n)}</p>`).join('');
@@ -2305,7 +2216,7 @@ function renderDesc(r){
 ${r.hook?`<p class="lead" style="margin:10px 0">Shown first in search: <b>${esc(r.hook)}</b></p>`:''}
 <textarea id="dtext" class="dtext" rows="14"></textarea><p class="count" id="dtc" style="margin-top:4px"></p>
 <p class="eyebrow" style="margin-top:14px">Hashtags</p><div>${chips}</div><p class="lnote">YouTube shows the first three above the title. It ignores all of them if there are more than 15.</p>${skipped}${notes}
-<div class="row" style="margin-top:12px"><button class="btn ghost" id="dagain" type="button">Write another version</button>${editing?'<button class="btn" id="duse" type="button">Put in the video editor</button>':''}</div>
+<div class="row" style="margin-top:12px"><button class="btn ghost" id="dagain" type="button">Write another version</button>${editing?'<button class="btn" id="duse" type="button">Use in this video</button>':''}</div>
 ${tg}</section>`;
   $('#dtext').value=r.description;dcount();$('#dout').hidden=false;
 }
@@ -2328,10 +2239,10 @@ document.addEventListener('click',e=>{
   if(e.target.closest('#dagain'))return descWrite();
   const c=e.target.closest('#dcopy');if(c)return copyText($('#dtext').value,c);
   const t=e.target.closest('#dtagcopy');if(t&&dState.last)return copyText(dState.last.tags.join(', '),t);
-  if(e.target.closest('#duse')){$('#vd').value=$('#dtext').value;editorCounts();renderSeo();location.hash='manage';mseg('videos');$('#ved').scrollIntoView({behavior:'smooth',block:'start'});setMsg('#vmsg','Description added. Read it, then press Save to YouTube.')}
+  if(e.target.closest('#duse')){$('#vd').value=$('#dtext').value;editorCounts();renderSeo();edTab('details');setMsg('#vmsg','Description added. Read it, then press Save to YouTube.')}
 });
 document.addEventListener('input',e=>{if(e.target.id==='dtext')dcount()});
-$('#vdesc').addEventListener('click',()=>{
+function edPrefillDesc(){
   const v=vState.cur;if(!v)return;
   const d=String($('#vd').value||'');
   $('#dti').value=$('#vt').value;
@@ -2340,8 +2251,8 @@ $('#vdesc').addEventListener('click',()=>{
   $('#dkind').value=v.short?'short':'long';
   $('#dch').value=d.split(/\r?\n/).filter(l=>/^\s*\d{1,2}:\d{2}/.test(l)).join('\n');
   $('#dln').value=d.split(/\r?\n/).filter(l=>/https:\/\//.test(l)).join('\n');
-  $('#dout').hidden=true;setMsg('#dmsg','');location.hash='create';seg('desc');window.scrollTo({top:0,behavior:'smooth'});
-});
+  $('#dout').hidden=true;setMsg('#dmsg','');
+}
 
 /* ================= icons ================= */
 const ICONS={
@@ -2500,21 +2411,21 @@ document.addEventListener('click',e=>{
     if(r.suggested.titles[0]&&r.suggested.titles[0].score>r.current.title.score)applyToEditor('title',r.suggested.titles[0].title);
     if(r.suggested.description&&r.suggested.description.score>=r.current.description.score)applyToEditor('description',$('#odtext').value);
     if(r.suggested.tags&&r.suggested.tags.list.length&&r.suggested.tags.score>=r.current.tags.score)applyToEditor('tags',r.suggested.tags.list.join(', '));
-    location.hash='manage';mseg('videos');$('#ved').scrollIntoView({behavior:'smooth',block:'start'});setMsg('#vmsg','Suggestions added. Read them, then press Save to YouTube.');return;
+    edTab('details');setMsg('#vmsg','Suggestions added. Read them, then press Save to YouTube.');return;
   }
   const u=e.target.closest('[data-ouse]');if(!u||!oState.last)return;
   const r=oState.last,kind=u.dataset.ouse;
   const val=kind==='title'?r.suggested.titles[+u.dataset.i].title:kind==='description'?$('#odtext').value:r.suggested.tags.list.join(', ');
-  if(!$('#ved').hidden&&vState.cur){applyToEditor(kind,val);setMsg('#omsg','Added to the video editor. Nothing is saved until you press Save to YouTube in Manage.')}
+  if(ED.mounted&&vState.cur){applyToEditor(kind,val);setMsg('#omsg','Added to the Details tab. Nothing is saved until you press Save to YouTube there.')}
   else copyText(val,u,'Copied');
 });
 $('#ogo').addEventListener('click',optimize);
-$('#vopt').addEventListener('click',()=>{
+function edPrefillOpt(){
   const v=vState.cur;if(!v)return;
   $('#oti').value=$('#vt').value;$('#ode').value=$('#vd').value;$('#otg').value=$('#vg').value;
   $('#okw').value=(($('#vg').value.split(',')[0])||'').trim();$('#okind').value=v.short?'short':'long';$('#oreg').value=store.get('kregion','');
-  $('#oout').hidden=true;setMsg('#omsg','');location.hash='create';seg('opt');window.scrollTo({top:0,behavior:'smooth'});optimize();
-});
+  $('#oout').hidden=true;setMsg('#omsg','');optimize();
+}
 
 /* ================= channel audit and overlap finder ================= */
 const STOPW=new Set('a an the and or of to in on at for with from by is are was were be it this that i you my your we our how what why when who which do does can will not no vs'.split(' '));
@@ -2561,7 +2472,7 @@ async function runAudit(){
   }catch(err){setMsg('#auditmsg',err.message,true)}finally{$('#auditgo').disabled=false}
 }
 $('#auditgo').addEventListener('click',runAudit);
-$('#auditlist').addEventListener('click',e=>{const b=e.target.closest('[data-aopt]');if(!b)return;mseg('videos');openEditor(b.dataset.aopt);$('#vopt').click()});
+$('#auditlist').addEventListener('click',e=>{const b=e.target.closest('[data-aopt]');if(!b)return;mseg('videos');openEditor(b.dataset.aopt);edTab('opt')});
 
 /* ================= sidebar, settings ================= */
 const shellEl=$('#app'),narrow=matchMedia('(max-width:899px)');
@@ -2592,14 +2503,22 @@ function renderSettings(){
     ['YouTube data',H.keyConfigured?'Connected':'Off. Add YOUTUBE_API_KEY on the server'],
     ['Your analytics',signedIn()?(ME.analytics===false?'Not allowed. Sign out and sign in again':'Allowed'):'Needs Google sign-in'],
     ['AI features',H.aiConfigured?'On':'Off. Add GEMINI_API_KEY on the server'],
-    ['AI images',H.aiConfigured?'Model '+esc(H.imageModel||'')+'. Press Test image service to check your key allows it':'Needs GEMINI_API_KEY']
+    ['Database',H.storeConfigured?(SYNC.on===true?'Connected':SYNC.on===false?'Set, but not ready. '+esc(SYNC.why):'Checking…'):'Off. Add DATABASE_URL on the server (work stays in this browser)'],
+    ['AI images',(H.imageProviders||[]).length?'On: '+H.imageProviders.map(x=>x==='gemini'?'Gemini ('+esc(H.imageModel||'')+')':'Cloudflare (free)').join(' and ')+'. Press Test image service to check.':'Off. Add GEMINI_API_KEY, or CF_ACCOUNT_ID and CF_API_TOKEN for free Cloudflare images']
   ];
+  renderSyncRow();
   $('#setconn').innerHTML=rows.map(r=>`<div class="krow"><span>${r[0]}</span><b>${r[1]}</b></div>`).join('');
 }
 $('#setcheck').addEventListener('click',async()=>{const b=$('#setcheck');b.disabled=true;await refreshStatus();renderSettings();b.disabled=false});
 twoStep($('#setclear'),'Press again to clear',()=>{
   try{Object.keys(localStorage).filter(k=>k.startsWith('cdesk_')&&k!=='cdesk_theme').forEach(k=>localStorage.removeItem(k))}catch(e){}
   location.reload();
+});
+twoStep($('#setdbdel'),'Press again to delete for good',async()=>{
+  try{await api('/api/store',{method:'DELETE'});
+    try{Object.keys(localStorage).filter(k=>k.startsWith('cdesk_')&&k!=='cdesk_theme').forEach(k=>localStorage.removeItem(k))}catch(e){}
+    location.reload()}
+  catch(err){setMsg('#setmsg',err.message,true)}
 });
 
 /* ================= video doctor ================= */
@@ -2628,14 +2547,14 @@ function renderDoctor(r){
 $('#vdoc').addEventListener('click',async()=>{
   const v=vState.cur;if(!v)return;const b=$('#vdoc');b.disabled=true;
   setMsg('#vdocmsg','Reading your analytics for this video…');$('#vdocout').innerHTML='';
-  try{const r=await api('/api/my/doctor?id='+enc(v.id));renderDoctor(r);setMsg('#vdocmsg','');$('#vdocbox').scrollIntoView({behavior:'smooth',block:'start'})}
+  try{const r=await api('/api/my/doctor?id='+enc(v.id));renderDoctor(r);setMsg('#vdocmsg','')}
   catch(err){setMsg('#vdocmsg',err.message,true)}finally{b.disabled=false}
 });
 $('#vdocout').addEventListener('click',e=>{
   const b=e.target.closest('[data-docact]');if(!b)return;const a=b.dataset.docact;
-  if(a==='optimize')$('#vopt').click();
-  else if(a==='thumb'){$('#vthsc').scrollIntoView({behavior:'smooth',block:'center'});$('#vthsc').click()}
-  else if(a==='title')$('#vtitle').click();
+  if(a==='optimize')edTab('opt');
+  else if(a==='thumb')edTab('thumb');
+  else if(a==='title')edTab('titles');
 });
 
 /* ================= script writer ================= */
@@ -2745,7 +2664,7 @@ $('#vdocvid').addEventListener('click',async()=>{
   catch(err){setMsg('#vdocvmsg',err.message,true)}finally{b.disabled=false}
 });
 
-/* ================= workspace: saved in this browser only ================= */
+/* ================= workspace: saved in this browser, and in the database when one is connected ================= */
 let lastAn=null,lastRivals=null;
 const WS={d:null,
   blank(){return{v:1,profile:null,profileNotes:'',ideas:[],projects:[],plan:[],chat:[]}},
@@ -2754,7 +2673,63 @@ const WS={d:null,
   get w(){return this.d||this.load()}
 };
 const wd=()=>WS.w;
-function wsSave(){if(!WS.save())wsToast('Your browser has no room left to save this. Export a backup in Settings, then clear old scripts.')}
+function wsSave(){if(!WS.save())wsToast('Your browser has no room left to save this. Export a backup in Settings, then clear old scripts.');else{SYNC.seq++;syncDirty(true);syncSoon()}}
+/* ---- database sync (Neon): the browser copy is always kept; the database copy follows it ---- */
+const SYNC={on:null,ver:0,t:null,busy:false,state:'',at:0,why:'',seq:0};
+try{SYNC.ver=Number(localStorage.getItem('cdesk_wsver'))||0}catch(e){}
+function syncDirty(v){try{if(v===undefined)return localStorage.getItem('cdesk_wsdirty')==='1';if(v)localStorage.setItem('cdesk_wsdirty','1');else localStorage.removeItem('cdesk_wsdirty')}catch(e){}return v===undefined?false:v}
+function syncVer(v){SYNC.ver=v;try{localStorage.setItem('cdesk_wsver',String(v))}catch(e){}}
+const wsHas=d=>!!(d&&(d.profile||d.profileNotes||(d.ideas||[]).length||(d.projects||[]).length||(d.plan||[]).length||(d.chat||[]).length));
+function wsFix(d){const b=WS.blank();d=d&&typeof d==='object'?d:{};for(const k of Object.keys(b))if(d[k]==null||(Array.isArray(b[k])&&!Array.isArray(d[k])))d[k]=b[k];return d}
+function wsMerge(a,b){
+  const out={...b,...a};
+  for(const k of ['ideas','projects','plan']){const ids=new Set((a[k]||[]).map(x=>x&&x.id));out[k]=[...(a[k]||[]),...(b[k]||[]).filter(x=>x&&!ids.has(x.id))]}
+  out.chat=(a.chat&&a.chat.length)?a.chat:(b.chat||[]);
+  if(!a.profile)out.profile=b.profile||null;
+  if(!a.profileNotes)out.profileNotes=b.profileNotes||'';
+  return out;
+}
+function syncSoon(){if(SYNC.on===false)return;clearTimeout(SYNC.t);SYNC.t=setTimeout(syncFlush,1500)}
+async function syncPush(base){
+  const seq=SYNC.seq;
+  const r=await api('/api/store',{method:'PUT',body:{data:wd(),version:base}});
+  syncVer(r.version);
+  if(SYNC.seq===seq)syncDirty(false);else syncSoon();   // something changed while this save was on its way, so it still needs sending
+  SYNC.state='ok';SYNC.at=Date.now();SYNC.why='';
+}
+async function syncFlush(){
+  if(SYNC.on!==true)return;
+  if(SYNC.busy){SYNC.t=setTimeout(syncFlush,800);return}
+  SYNC.busy=true;
+  try{await syncPush(SYNC.ver)}
+  catch(e){
+    if(e.status===409){SYNC.busy=false;return wsSync()}
+    SYNC.state='err';SYNC.why=e.message;wsToast('Could not save to the database. Your work is safe in this browser and will be sent again on your next change.');
+  }finally{SYNC.busy=false;renderSyncRow()}
+}
+async function wsSync(retry){
+  if(SYNC.busy)return;SYNC.busy=true;let note='';
+  try{
+    const r=await api('/api/store');
+    if(!r.enabled){SYNC.on=false;SYNC.why=r.why||'';return}
+    SYNC.on=true;
+    const local=wd(),dirty=syncDirty(),has=wsHas(local);
+    if(!r.data){if(has)await syncPush(r.version);else syncVer(r.version)}
+    else if(r.version===SYNC.ver){if(dirty)await syncPush(r.version)}
+    else if(!dirty&&!(SYNC.ver===0&&has)){WS.d=wsFix(r.data);WS.save();syncVer(r.version);note='Loaded your latest saved work.'}
+    else{WS.d=wsFix(wsMerge(local,r.data));WS.save();try{await syncPush(r.version)}catch(e){if(e.status===409&&!retry){SYNC.busy=false;return wsSync(true)}throw e}note='Another device had saved work too. Both were combined.'}
+    SYNC.state='ok';SYNC.at=Date.now();SYNC.why='';
+  }catch(e){SYNC.state='err';SYNC.why=e.message}
+  finally{SYNC.busy=false;renderSyncRow();if(note){wsToast(note);try{go(location.hash.slice(1))}catch(e){}}}
+}
+function renderSyncRow(){
+  const el=$('#setsync');if(!el)return;
+  const del=$('#setdbdel');if(del)del.hidden=SYNC.on!==true;
+  if(SYNC.on===true)el.textContent=SYNC.state==='err'?'Your database is connected, but the last save failed: '+SYNC.why+' Your work is safe in this browser.':'Saved in this browser and in your database'+(SYNC.at?', last synced at '+new Date(SYNC.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+'.':'.');
+  else if(SYNC.on===false)el.textContent='Saved in this browser only. '+(SYNC.why||'')+' Your country, theme and menu size always stay in this browser.';
+  else el.textContent='Checking where your work is saved…';
+}
+addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&SYNC.on===true&&syncDirty())syncFlush()});
 function wsToast(t){let el=$('#wstoast');if(!el){el=document.createElement('div');el.id='wstoast';el.setAttribute('role','status');el.style.cssText='position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);max-width:92vw;background:var(--panel2);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:10px 16px;z-index:60;font-size:.9rem';document.body.appendChild(el)}el.textContent=t;el.hidden=false;clearTimeout(el._t);el._t=setTimeout(()=>{el.hidden=true},5000)}
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const nav=n=>{if(location.hash.slice(1)===n)go(n);else location.hash=n};
@@ -2820,7 +2795,6 @@ function ideaCard(i){
   const st=i.status,acts=[];
   if(st!=='rejected'){
     if(st!=='saved'&&st!=='developed')acts.push(['save','Save','']);
-    acts.push(['develop',st==='developed'?'Write another script':'Turn into a script','']);
     acts.push(['plan','Add to planner','ghost']);acts.push(['reject','Reject','ghost']);
   }else acts.push(['restore','Restore','']);
   return `<article class="idea2" data-id="${esc(i.id)}">
@@ -2895,12 +2869,10 @@ function idAct(e){
   const b=e.target.closest('[data-ia]');if(!b)return;const card=b.closest('.idea2'),i=wd().ideas.find(x=>x.id===card.dataset.id);if(!i)return;
   const a=b.dataset.ia;
   if(a==='save'){i.status='saved'}else if(a==='reject'){i.status='rejected'}else if(a==='restore'){i.status='saved'}
-  else if(a==='develop'){idDevelop(i);return}
   else if(a==='plan'){planAdd({title:i.title,format:i.format,stage:'ideas',why:i.whyItMatters,ideaId:i.id});wsToast('Added to the planner.');return}
   wsSave();idRender();idSavedRender();
 }
 $('#idout').addEventListener('click',idAct);$('#idsaved').addEventListener('click',idAct);
-$('#kidea').addEventListener('click',()=>{$('#idtopic').value=lastKeyword||'';nav('ideas');iseg('discover')});
 
 /* ---------- planner ---------- */
 const STAGES=[['ideas','Ideas'],['research','Research'],['script','Script'],['production','Production'],['thumbnail','Thumbnail'],['publishing','Publishing'],['published','Published']];
@@ -2913,7 +2885,7 @@ function plCard(c){
   const si=STAGES.findIndex(s=>s[0]===c.stage);
   return `<div class="pcard" data-id="${esc(c.id)}"><b>${esc(c.title)}</b><span class="pill">${c.format==='short'?'Short':'Long'}</span>${c.why?`<p class="meta">${esc(c.why.slice(0,110))}</p>`:''}
     <input type="date" value="${esc(c.date||'')}" data-pd aria-label="Planned date">
-    <div class="pb"><button class="btn small ghost" type="button" data-pa="back" ${si<1?'disabled':''} aria-label="Move back">◀</button><button class="btn small ghost" type="button" data-pa="fwd" ${si>=STAGES.length-1?'disabled':''} aria-label="Move forward">▶</button>${c.stage!=='published'?`<button class="btn small ghost" type="button" data-pa="script">${c.projectId&&wd().projects.some(p=>p.id===c.projectId)?'Open script':'Write script'}</button>`:''}<button class="btn small ghost" type="button" data-pa="del">Delete</button></div></div>`;
+    <div class="pb"><button class="btn small ghost" type="button" data-pa="back" ${si<1?'disabled':''} aria-label="Move back">◀</button><button class="btn small ghost" type="button" data-pa="fwd" ${si>=STAGES.length-1?'disabled':''} aria-label="Move forward">▶</button>${c.stage!=='published'?`${c.projectId&&wd().projects.some(p=>p.id===c.projectId)?'<button class="btn small ghost" type="button" data-pa="copy">Copy script</button>':''}`:''}<button class="btn small ghost" type="button" data-pa="del">Delete</button></div></div>`;
 }
 function plRender(){
   const pl=wd().plan;
@@ -2929,15 +2901,13 @@ $('#pboard').addEventListener('click',e=>{
   const si=STAGES.findIndex(s=>s[0]===c.stage),a=b.dataset.pa;
   if(a==='back'&&si>0)c.stage=STAGES[si-1][0];else if(a==='fwd'&&si<STAGES.length-1)c.stage=STAGES[si+1][0];
   else if(a==='del'){armClick(b,'Press again to delete',()=>{wd().plan=wd().plan.filter(x=>x!==c);wsSave();plRender()});return}
-  else if(a==='script'){plScript(c);return}
+  else if(a==='copy'){plCopy(c,b);return}
   wsSave();plRender();
 });
 $('#pboard').addEventListener('change',e=>{const d=e.target.closest('[data-pd]');if(!d)return;const c=wd().plan.find(x=>x.id===d.closest('.pcard').dataset.id);if(c){c.date=d.value;wsSave();plRender()}});
-function plScript(c){
-  const p=wd().projects.find(x=>x.id===c.projectId);
-  if(p){nav('create');seg('script');projOpen(p.id);return}
-  scMode('own');$('#sctopic').value=(c.title+(c.why?'. '+c.why:'')).slice(0,1500);$('#sckind').value=c.format;$('#sckind').dispatchEvent(new Event('change'));
-  SC.planId=c.id;SC.ideaId=c.ideaId||'';nav('create');seg('script');setMsg('#scmsg','Idea loaded. Check the details, then press the button to write the script.');
+function plCopy(c,btn){
+  const p=wd().projects.find(x=>x.id===c.projectId);if(!p||!p.result){copyText(c.title,btn,'Copied');return}
+  copyText(scText(p.result,true),btn,'Script copied');
 }
 $('#pplan').addEventListener('click',async()=>{
   const b=$('#pplan'),p=profileAI();if(!p){setMsg('#pmsg','Build your channel profile first (Ideas, then Channel profile).',true);return}
@@ -2975,6 +2945,7 @@ function scShow(r,fresh){
   if(fresh||!P.cur){
     const p={id:uid(),title:(r.titles&&r.titles[0]&&r.titles[0].title)||$('#sctopic').value.trim().slice(0,70)||'Untitled video',kind:r.kind,result:r,bible:null,scenes:[],style:'',scriptChanged:false,ideaId:SC.ideaId||'',planId:SC.planId||'',updatedAt:Date.now()};
     projs().unshift(p);if(projs().length>30)projs().length=30;P.cur=p;
+    {const ii=wd().ideas.find(x=>x.id===p.ideaId);if(ii&&ii.status!=='rejected')ii.status='developed'}
     if(p.planId){const c=wd().plan.find(x=>x.id===p.planId);if(c){c.projectId=p.id;if(['ideas','research'].includes(c.stage))c.stage='script'}}
     SC.ideaId='';SC.planId='';
   }else{P.cur.result=r;P.cur.updatedAt=Date.now()}
@@ -3089,11 +3060,22 @@ $('#scout').addEventListener('input',e=>{
 
 /* ---------- Thumbnails: concepts, real images, edits ---------- */
 const TG={conc:[],imgs:[]};
+const cleanDesc=d=>String(d||'').split(/\r?\n/).filter(l=>!/^\s*\d{1,2}:\d{2}/.test(l)&&!/https?:\/\//.test(l)).join(' ').replace(/#[\p{L}\p{N}_]+/gu,'').replace(/\s+/g,' ').trim();
+const tgVideo=()=>(ED.mounted==='thumb'&&vState.cur)?vState.cur:(vState.list.find(v=>v.id===$('#tgvid').value)||null);
 function tgOpen(){
-  if(!$('#tgtitle').value)$('#tgtitle').value=(P.cur&&P.cur.title)||$('#ti').value||'';
+  $('#tgvidwrap').hidden=ED.mounted==='thumb';
+  if(ED.mounted!=='thumb'&&!$('#tgtitle').value)$('#tgtitle').value=(P.cur&&P.cur.title)||'';
   const sel=$('#tgvid'),keep=sel.value;
-  sel.innerHTML=vState.list.length?vState.list.map(v=>`<option value="${esc(v.id)}">${esc(v.title)}</option>`).join(''):'<option value="">Sign in and open Manage first</option>';
+  sel.innerHTML='<option value="">'+(vState.list.length?'No video chosen':'Sign in and open Manage first to load your videos')+'</option>'+vState.list.map(v=>`<option value="${esc(v.id)}">${esc(v.title)}</option>`).join('');
   if(keep&&vState.list.some(v=>v.id===keep))sel.value=keep;
+}
+function tgPrefill(){
+  const v=vState.cur;if(!v)return;
+  $('#tgtitle').value=v.title;$('#tgabout').value=cleanDesc(v.description).slice(0,400);tgOpen();tgGrid();
+}
+function tgPut(){
+  const v=tgVideo();
+  return v?`<button type="button" class="btn small ghost" data-ga="put">${ED.mounted==='thumb'?'Use as this video\'s thumbnail':'Put on the chosen video'}</button>`:'';
 }
 function tgScale(src,w,h,q){
   return new Promise((ok,bad)=>{const im=new Image();im.onload=()=>{
@@ -3132,7 +3114,7 @@ async function tgMake(prompt,label,btn){
 $('#tggo').addEventListener('click',()=>{const p=$('#tgprompt').value.trim();if(p.length<20){setMsg('#tgmsg','Describe the image in a sentence or two first.',true);return}tgMake(p,'',null)});
 function tgGrid(){
   $('#tggrid').innerHTML=TG.imgs.map(g=>`<article class="gimg" data-g="${esc(g.id)}"><img src="${g.url}" alt="Generated thumbnail${g.label?': '+esc(g.label):''}">
-    <div class="row"><button type="button" class="btn small" data-ga="score">Score it</button><button type="button" class="btn small ghost" data-ga="again">Another version</button><button type="button" class="btn small ghost" data-ga="dl">Download</button><button type="button" class="btn small ghost" data-ga="design">Add text in the designer</button><button type="button" class="btn small ghost" data-ga="put">Put on the chosen video</button></div>
+    <div class="row"><button type="button" class="btn small" data-ga="score">Score it</button><button type="button" class="btn small ghost" data-ga="again">Another version</button><button type="button" class="btn small ghost" data-ga="dl">Download</button>${tgPut()}</div>
     <div class="row"><input type="text" data-edit placeholder="Change it in words, for example: make the background darker" maxlength="500" aria-label="Change this image"><button type="button" class="btn small" data-ga="edit">Apply</button></div>
     <div class="gscore"></div><p class="msg" style="margin:6px 0 0"></p></article>`).join('');
   decorate($('#tggrid'));
@@ -3141,10 +3123,9 @@ $('#tggrid').addEventListener('click',async e=>{
   const b=e.target.closest('[data-ga]');if(!b)return;const card=b.closest('.gimg'),g=TG.imgs.find(x=>x.id===card.dataset.g);if(!g)return;
   const msg=card.querySelector('.msg'),say=(t,bad)=>{msg.textContent=t;msg.style.color=bad?'var(--neg)':''},a=b.dataset.ga;
   if(a==='dl'){const l=document.createElement('a');l.href=g.url;l.download='thumbnail.jpg';document.body.appendChild(l);l.click();l.remove();return}
-  if(a==='design'){const im=new Image();im.onload=()=>{TD.bg.img={el:im,w:im.naturalWidth,h:im.naturalHeight};$('#tdbgl').textContent='Background: AI image';bgDirty=true;drawSoon();$('#tdc').scrollIntoView({behavior:'smooth',block:'center'})};im.src=g.url;return}
   if(a==='put'){
-    const id=$('#tgvid').value;if(!id){say('Pick a video first. Open Manage so your videos load.',true);return}
-    armClick(b,'Confirm: replace thumbnail on YouTube',async()=>{say('Uploading…');try{await api('/api/my/video/thumbnail',{method:'POST',body:{id,image:g.url}});say('Done. The new thumbnail is live. It can take a minute to show.')}catch(err){say(err.message,true)}});return}
+    const tv=tgVideo(),id=tv&&tv.id;if(!id){say('Choose one of your videos first.',true);return}
+    armClick(b,'Confirm: replace thumbnail on YouTube',async()=>{say('Uploading…');try{await api('/api/my/video/thumbnail',{method:'POST',body:{id,image:g.url}});if(ED.mounted==='thumb'&&vState.cur&&vState.cur.id===id)$('#vth').src=g.url;say('Done. The new thumbnail is live. It can take a minute to show.')}catch(err){say(err.message,true)}});return}
   b.disabled=true;
   try{
     if(a==='score'){say('Reading the thumbnail…');const r=await api('/api/ai/thumb',{method:'POST',body:{image:await tgSmall(g.url),title:$('#tgtitle').value.trim(),about:$('#tgabout').value.trim()}});
@@ -3199,7 +3180,7 @@ function doAct(type,text){
 $('#chatlog').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const [i,j]=b.dataset.act.split(':').map(Number),m=wd().chat[i],a=m&&m.actions&&m.actions[j];if(a)doAct(a.type,a.text)});
 
 /* ---------- Home: compare periods, what stands out, next up ---------- */
-const CMP={days:28,last:null,busy:false,at:0};
+const CMP={days:28,from:'',to:'',last:null,busy:false,at:0};
 const pct=(a,b)=>b>0?Math.round((a-b)/b*100):null;
 function cmpTile(label,cur,prev,unit,fmtv){
   const p=prev==null?null:pct(cur,prev);fmtv=fmtv||fmt;
@@ -3222,10 +3203,17 @@ function cmpRender(c){
 }
 async function cmpLoad(){
   if(!signedIn()||CMP.busy)return;CMP.busy=true;setMsg('#cmpMsg','Comparing…');
-  try{const c=await api('/api/my/compare?days='+CMP.days);CMP.last=c;CMP.at=Date.now();cmpRender(c);setMsg('#cmpMsg','YouTube numbers run about 2 days behind. The period before is the same number of days, just earlier.')}
+  try{const c=await api('/api/my/compare?'+(CMP.from&&CMP.to?'from='+enc(CMP.from)+'&to='+enc(CMP.to):'days='+CMP.days));CMP.last=c;CMP.at=Date.now();cmpRender(c);setMsg('#cmpMsg','YouTube numbers run about 2 days behind. The period before is the same number of days, just earlier.')}
   catch(err){errBox('#cmpMsg',err)}finally{CMP.busy=false}
 }
-$$('[data-cmp]').forEach(b=>b.addEventListener('click',()=>{CMP.days=+b.dataset.cmp;$$('[data-cmp]').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));cmpLoad()}));
+$$('[data-cmp]').forEach(b=>b.addEventListener('click',()=>{CMP.days=+b.dataset.cmp;CMP.from='';CMP.to='';$('#cmpfrom').value='';$('#cmpto').value='';$$('[data-cmp]').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));cmpLoad()}));
+(()=>{const y=new Date(Date.now()-864e5).toISOString().slice(0,10);$('#cmpfrom').max=y;$('#cmpto').max=y})();
+$('#cmpRange').addEventListener('submit',e=>{
+  e.preventDefault();const f=$('#cmpfrom').value,t=$('#cmpto').value;
+  if(!f||!t){setMsg('#cmpMsg','Pick both dates.',true);return}
+  if(t<f){setMsg('#cmpMsg','The end date is before the start date.',true);return}
+  CMP.from=f;CMP.to=t;$$('[data-cmp]').forEach(x=>x.setAttribute('aria-pressed','false'));cmpLoad();
+});
 $('#insgo').addEventListener('click',async()=>{
   const b=$('#insgo');setBtnBusy(b,true);
   try{
@@ -3234,26 +3222,22 @@ $('#insgo').addEventListener('click',async()=>{
     const a=lastAn||{};let ctr=null;if(a.ctr&&a.ctr.rate!=null){const r=Number(a.ctr.rate);ctr=r>1?r:r*100}
     const r=await api('/api/ai/insights',{method:'POST',body:{days:c.days,current:c.current,previous:c.previous,recent7:c.recent7,avgViews:c.avgPerDay.views,splitCurrent:c.split.current,splitPrevious:c.split.previous,
       topVideos:(a.topVideos||[]).slice(0,6).map(v=>v.title+' ('+fmt(v.views)+' views)'),traffic:(a.traffic||[]).slice(0,6).map(t=>({source:TRAFFIC[t.insightTrafficSourceType]||t.insightTrafficSourceType,views:t.views})),ctr,profile:profileAI()}});
-    $('#insout').innerHTML=r.insights.map(i=>`<div class="ins"><b>${esc(i.headline)}</b><p>${esc(i.detail)}</p><p class="lnote" style="margin-top:4px">Evidence: ${esc(i.evidence)}</p><div class="iact" style="margin-top:6px"><span class="pill ${(CONF[i.confidence]||CONF.low)[0]}">${(CONF[i.confidence]||CONF.low)[1]} confidence</span>${i.action?`<button type="button" class="btn small ghost" data-ins="${esc(i.action.type)}|${esc(i.action.text||'')}">${esc(i.action.label||'Open')}</button>`:''}</div></div>`).join('');
+    $('#insout').innerHTML=r.insights.map(i=>`<div class="ins"><b>${esc(i.headline)}</b><p>${esc(i.detail)}</p><p class="lnote" style="margin-top:4px">Evidence: ${esc(i.evidence)}</p><div class="iact" style="margin-top:6px"><span class="pill ${(CONF[i.confidence]||CONF.low)[0]}">${(CONF[i.confidence]||CONF.low)[1]} confidence</span></div></div>`).join('');
     setMsg('#insmsg','These are AI readings of your numbers. Check the evidence before you act on them.');
   }catch(err){errBox('#insmsg',err)}finally{setBtnBusy(b,false)}
 });
-$('#insout').addEventListener('click',e=>{const b=e.target.closest('[data-ins]');if(b){const [t,...x]=b.dataset.ins.split('|');doAct(t,x.join('|'))}});
 function homeNext(){
   const box=$('#homeNext'),t0=todayISO(),up=wd().plan.filter(c=>c.stage!=='published'&&(!c.date||c.date>=t0)).sort((a,b)=>(a.date||'9').localeCompare(b.date||'9')).slice(0,3);
-  let h='';
-  if(!profileAI())h='<p class="eyebrow">Start here</p><p class="lead">Teach Creator Desk what your channel is about. Ideas, plans and answers all use it.</p><div class="row" style="margin-top:10px"><button class="btn small" type="button" data-goto="ideas:profile">Build my channel profile</button></div>';
-  else if(up.length)h='<p class="eyebrow">Next up in your plan</p>'+up.map(c=>`<div class="vrow"><b>${esc(c.title)}</b><div class="meta">${c.date?esc(new Date(c.date+'T12:00:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}))+' · ':''}${esc((STAGES.find(s=>s[0]===c.stage)||[])[1]||'')}</div></div>`).join('')+'<div class="row" style="margin-top:10px"><button class="btn small ghost" type="button" data-goto="planner">Open the planner</button></div>';
-  else h='<p class="eyebrow">Next up</p><p class="lead">Nothing is planned yet.</p><div class="row" style="margin-top:10px"><button class="btn small" type="button" data-goto="ideas">Find ideas</button><button class="btn small ghost" type="button" data-goto="planner">Plan my month</button></div>';
-  box.innerHTML=h;box.hidden=false;
+  if(!up.length){box.hidden=true;box.innerHTML='';return}
+  box.innerHTML='<p class="eyebrow">Next up in your plan</p>'+up.map(c=>`<div class="vrow"><b>${esc(c.title)}</b><div class="meta">${c.date?esc(new Date(c.date+'T12:00:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}))+' · ':''}${esc((STAGES.find(s=>s[0]===c.stage)||[])[1]||'')}</div></div>`).join('');
+  box.hidden=false;
 }
-document.addEventListener('click',e=>{const b=e.target.closest('[data-goto]');if(!b)return;const [t,s]=b.dataset.goto.split(':');nav(t);if(t==='ideas')iseg(s||'discover')});
 function wsOnTab(name){
   if(name==='home'){homeNext();if(signedIn()&&(!CMP.last||Date.now()-CMP.at>6e5))cmpLoad()}
   else if(name==='assistant')chatRender();
   else if(name==='ideas'){idSubFill();idNeed();idRender();idCounts()}
   else if(name==='planner')plRender();
-  else if(name==='create'){projRefresh();if(!$('#s-thumb').hidden)tgOpen()}
+  else if(name==='create'){projRefresh();scFromFill();if(!$('#s-thumb').hidden)tgOpen()}
 }
 
 /* ---------- Settings: backup, restore, test images ---------- */
@@ -3267,8 +3251,9 @@ $('#setimport').addEventListener('change',e=>{
     try{
       const d=JSON.parse(fr.result),b=WS.blank();if(!d||typeof d!=='object'||d.v!==1)throw new Error('x');
       for(const k of Object.keys(b))if(Array.isArray(b[k])&&!Array.isArray(d[k]))d[k]=[];
-      if(!confirm('This replaces everything saved in this browser (profile, ideas, scripts, plan) with the backup. Continue?'))return;
-      WS.d={...b,...d};if(!WS.save())throw new Error('save');location.reload();
+      if(!confirm('This replaces everything saved (profile, ideas, scripts, plan) with the backup. Continue?'))return;
+      WS.d={...b,...d};if(!WS.save())throw new Error('save');
+      (async()=>{if(SYNC.on===true){try{const cur=await api('/api/store');await api('/api/store',{method:'PUT',body:{data:WS.d,version:cur.version}});syncVer(cur.version+1);syncDirty(false)}catch(e){syncDirty(true)}}else syncDirty(true);location.reload()})();
     }catch(err){setMsg('#setmsg','That file is not a Creator Desk backup.',true)}
   };fr.readAsText(f);e.target.value='';
 });
@@ -3277,6 +3262,104 @@ $('#setimg').addEventListener('click',async()=>{
   try{await api('/api/ai/image',{method:'POST',body:{prompt:'A simple test picture for a YouTube thumbnail: one red apple on a dark wooden table, soft side light, no text, no logos.'}});setMsg('#setmsg','The image service works with your key.')}
   catch(err){errBox('#setmsg',err)}finally{setBtnBusy(b,false)}
 });
+
+/* ================= video editor workbench: each tool opens inside the editor ================= */
+const ED={tab:'details',mounted:'',done:{}};
+const EDMAP={titles:'#s-titles',desc:'#s-desc',opt:'#s-opt',thumb:'#s-thumb'};
+const edOpen=()=>!$('#ved').hidden&&!!vState.cur;
+function mountBack(){
+  const home=$('#v-create');
+  for(const k of Object.keys(EDMAP)){const n=$(EDMAP[k]);delete n.dataset.mounted;if(n.parentElement!==home){home.appendChild(n);n.hidden=true}}
+  ED.mounted='';document.body.classList.remove('ed-on');
+  seg(segCur);
+}
+function edReset(){
+  ED.done={};
+  $('#ailist').innerHTML='';$('#jout').innerHTML='';setMsg('#aimsg','');$('#aiq').value='';
+  $('#dout').hidden=true;$('#oout').hidden=true;
+  TG.imgs=[];TG.conc=[];$('#tgconc').innerHTML='';$('#tgprompt').value='';setMsg('#tgmsg','');tgGrid();
+}
+function edTab(name){
+  if(!edOpen())return;
+  ED.tab=name;
+  $$('#edtabs [data-ed]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ed===name?'true':'false'));
+  $$('.edpane').forEach(x=>{x.hidden=x.id!=='ed-'+name});
+  mountBack();
+  const sel=EDMAP[name];
+  if(sel){
+    const host=name==='thumb'?$('#ed-thumb-host'):$('#ed-'+name),n=$(sel);
+    host.appendChild(n);n.hidden=false;n.dataset.mounted='1';ED.mounted=name;document.body.classList.add('ed-on');
+    const v=vState.cur,key=name+':'+v.id;
+    if(!ED.done[key]){ED.done[key]=1;edPrefill(name,v)}
+    else if(name==='thumb'){tgOpen();tgGrid()}
+  }
+}
+function edPrefill(name,v){
+  if(name==='titles'){$('#ti').value=$('#vt').value;$('#tk').value='';$('#aiq').value=(cleanDesc(v.description).slice(0,300)||v.title);renderTitle()}
+  else if(name==='desc')edPrefillDesc();
+  else if(name==='opt')edPrefillOpt();
+  else if(name==='thumb')tgPrefill();
+}
+$('#edtabs').addEventListener('click',e=>{const b=e.target.closest('[data-ed]');if(b)edTab(b.dataset.ed)});
+document.addEventListener('click',e=>{
+  const u=e.target.closest('[data-tuse]'),w=e.target.closest('#tuseed');
+  if(!u&&!w)return;
+  const t=u?u.dataset.tuse:$('#ti').value.trim();if(!t||!vState.cur)return;
+  $('#vt').value=t.slice(0,100);editorCounts();renderSeo();
+  const el=u?u:w;el.textContent='Set in Details';setTimeout(()=>{el.textContent=u?'Use in this video':'Use this title in the video'},2500);
+  setMsg('#vmsg','Title changed here. Nothing is saved until you press Save to YouTube.');
+});
+$('#tgvid').addEventListener('change',()=>{
+  const v=vState.list.find(x=>x.id===$('#tgvid').value);
+  if(v){$('#tgtitle').value=v.title;$('#tgabout').value=cleanDesc(v.description).slice(0,400)}
+  tgGrid();
+});
+
+/* ================= Script: start from a saved idea or a planned video ================= */
+function scFromFill(){
+  const sel=$('#scfrom');if(!sel)return;const keep=sel.value;
+  const ideas=wd().ideas.filter(i=>['saved','new','developed'].includes(i.status)).slice(-40).reverse();
+  const plans=wd().plan.filter(c=>c.stage!=='published'&&!(c.projectId&&wd().projects.some(p=>p.id===c.projectId)));
+  sel.innerHTML='<option value="">A new idea (write it below)</option>'+(plans.length?'<optgroup label="From my plan">'+plans.map(c=>`<option value="p:${esc(c.id)}">${esc(c.title)}</option>`).join('')+'</optgroup>':'')+(ideas.length?'<optgroup label="From my ideas">'+ideas.map(i=>`<option value="i:${esc(i.id)}">${esc(i.title)}</option>`).join('')+'</optgroup>':'');
+  if(keep&&[...sel.options].some(o=>o.value===keep))sel.value=keep;
+}
+$('#scfrom').addEventListener('change',()=>{
+  const v=$('#scfrom').value;SC.ideaId='';SC.planId='';if(!v)return;
+  const k=v[0],id=v.slice(2);
+  if(k==='i'){
+    const i=wd().ideas.find(x=>x.id===id);if(!i)return;
+    scMode('own');$('#sctopic').value=(i.title+'. '+(i.angle||'')).slice(0,1500);
+    $('#scpoints').value=[i.differentiation,...(i.supporting||[])].filter(Boolean).join('\n').slice(0,1500);
+    $('#scaud').value=(i.audience||'').slice(0,200);$('#sckind').value=i.format==='short'?'short':'long';SC.ideaId=i.id;
+  }else{
+    const c=wd().plan.find(x=>x.id===id);if(!c)return;
+    scMode('own');$('#sctopic').value=(c.title+(c.why?'. '+c.why:'')).slice(0,1500);$('#sckind').value=c.format==='short'?'short':'long';SC.planId=c.id;SC.ideaId=c.ideaId||'';
+  }
+  setMsg('#scmsg','Loaded. Check the details, then press the button to write the script.');
+});
+
+/* ================= Home: your topics compared ================= */
+const TOPSTOP=RSTOP;
+$('#topicGo').addEventListener('click',async()=>{
+  const b=$('#topicGo');setBtnBusy(b,true);setMsg('#topicMsg','');
+  try{
+    if(!vState.loaded){const r=await api('/api/my/videos');vState.list=r.videos||[];vState.next=r.next||'';vState.loaded=true}
+    const vs=vState.list.filter(v=>v.privacy==='public'&&v.publishedAt);
+    if(vs.length<8)throw new Error('You need at least 8 public videos to compare topics. You have '+vs.length+'.');
+    const rate=v=>(v.views||0)/Math.max(7,(Date.now()-Date.parse(v.publishedAt))/864e5);
+    const base=med(vs.map(rate))||1;
+    const idx=new Map();
+    vs.forEach((v,n)=>new Set(String(v.title).toLowerCase().match(/[a-z\u00C0-\u024F]{4,}/g)||[]).forEach(w=>{if(TOPSTOP.has(w))return;if(!idx.has(w))idx.set(w,[]);idx.get(w).push(n)}));
+    let cand=[...idx.entries()].filter(([w,l])=>l.length>=2&&l.length<=Math.floor(vs.length*.6)).map(([w,l])=>({w,l,avg:l.reduce((a,n)=>a+rate(vs[n]),0)/l.length}));
+    cand.sort((a,b)=>b.l.length-a.l.length||b.avg-a.avg);
+    const picked=[],covered=new Set();
+    for(const c of cand){const fresh=c.l.filter(n=>!covered.has(n)).length;if(fresh/c.l.length<.5)continue;picked.push(c);c.l.forEach(n=>covered.add(n));if(picked.length>=8)break}
+    if(!picked.length)throw new Error('Your titles do not share enough words to form topics yet.');
+    picked.sort((a,b)=>b.avg-a.avg);
+    $('#topicOut').innerHTML='<div class="tbl"><table><thead><tr><th>Topic word</th><th>Videos</th><th>Views a day</th><th>Against your usual</th></tr></thead><tbody>'+picked.map(c=>{const d=Math.round((c.avg/base-1)*100);return`<tr><td><b>${esc(c.w)}</b><div class="meta">${esc(vs[c.l[0]].title.slice(0,60))}</div></td><td>${c.l.length}</td><td>${fmt(Math.round(c.avg))}</td><td><span class="pill ${d>=15?'good':d<=-15?'bad':''}">${d>0?'+':''}${d}%</span></td></tr>`}).join('')+'</tbody></table></div><p class="lnote">Your usual is '+fmt(Math.round(base))+' views a day, the middle value across '+vs.length+' public videos. Videos under a week old count as one week. Topics are grouped by shared words, not by meaning.</p>';
+  }catch(err){errBox('#topicMsg',err)}finally{setBtnBusy(b,false)}
+});
+
 WS.load();iseg('discover');
 </script>
 </body></html>

@@ -255,7 +255,7 @@ function needSignIn(req) {
 
 app.get('/api/health', (req, res) => {
   rollQuota();
-  res.json({ keyConfigured: !!KEY, aiConfigured: !!GEMINI_KEY, imageModel: GEMINI_IMAGE_MODEL, quotaUsed: quota.used, quotaLimit: LIMIT, mode: mode(), oauthIssue: OAUTH_ISSUE, redirectUri: redirectUri(req) });
+  res.json({ keyConfigured: !!KEY, aiConfigured: !!GEMINI_KEY, storeConfigured: !!DB_URL, imageModel: GEMINI_IMAGE_MODEL, imageProviders: imageProviders(), quotaUsed: quota.used, quotaLimit: LIMIT, mode: mode(), oauthIssue: OAUTH_ISSUE, redirectUri: redirectUri(req) });
 });
 app.get('/api/me', (req, res) => {
   const s = getSession(req);
@@ -1971,7 +1971,7 @@ async function geminiImage(parts) {
     imgDay.n--; // a refused request should not use up the day
     if (r.status === 429) throw new HttpError(429, 'The free image allowance is used up for the moment. Wait a minute, or try again tomorrow. Some keys have no free image allowance at all.');
     if (r.status === 404) throw new HttpError(503, 'Google AI does not know the image model "' + GEMINI_IMAGE_MODEL + '". In Render, set GEMINI_IMAGE_MODEL to an image model shown in Google AI Studio.');
-    if (/billing|free tier|not available|not supported|permission|quota/i.test(msg) || r.status === 403) throw new HttpError(503, 'Your Google AI key cannot make images on its current plan. Image making may need billing switched on in Google AI Studio. Everything else in Creator Desk still works, and the thumbnail designer needs no key.');
+    if (/billing|free tier|not available|not supported|permission|quota/i.test(msg) || r.status === 403) throw new HttpError(503, 'Your Google AI key cannot make images on its current plan. Switch on billing in Google AI Studio, or add the free Cloudflare image key (the README shows how). Everything else in Creator Desk still works.');
     throw new HttpError(502, 'Google AI error: ' + String(msg || r.status).slice(0, 160));
   }
   const cand = j.candidates && j.candidates[0];
@@ -1984,6 +1984,61 @@ async function geminiImage(parts) {
   }
   const d = pic.inlineData || pic.inline_data;
   return { mime: d.mimeType || d.mime_type || 'image/png', b64: d.data };
+}
+
+// Second free image service: Cloudflare Workers AI (FLUX). Needs CF_ACCOUNT_ID and CF_API_TOKEN.
+let CF_ACCOUNT = process.env.CF_ACCOUNT_ID || '', CF_TOKEN = process.env.CF_API_TOKEN || '';
+const CF_MODEL = process.env.CF_IMAGE_MODEL || '@cf/black-forest-labs/flux-1-schnell';
+const CF_DAILY = Number(process.env.CF_IMAGE_DAILY) || 40;
+let cfDay = { d: '', n: 0 };
+const cfOn = () => !!(CF_ACCOUNT && CF_TOKEN);
+async function cfImage(prompt) {
+  if (!cfOn()) throw new HttpError(503, 'Cloudflare images are not switched on.');
+  const day = new Date().toISOString().slice(0, 10);
+  if (cfDay.d !== day) cfDay = { d: day, n: 0 };
+  if (cfDay.n >= CF_DAILY) throw new HttpError(429, 'The daily limit for Cloudflare images is used up. It resets tomorrow.');
+  cfDay.n++;
+  let r, j;
+  try {
+    r = await fetch('https://api.cloudflare.com/client/v4/accounts/' + encodeURIComponent(CF_ACCOUNT) + '/ai/run/' + CF_MODEL,
+      { method: 'POST', headers: { authorization: 'Bearer ' + CF_TOKEN, 'content-type': 'application/json' }, body: JSON.stringify({ prompt: String(prompt).slice(0, 2000), steps: 6 }) });
+    j = await r.json().catch(() => ({}));
+  } catch (e) { cfDay.n--; throw new HttpError(502, 'Could not reach Cloudflare. Try again in a moment.'); }
+  const err = j && Array.isArray(j.errors) && j.errors[0] ? String(j.errors[0].message || '') : '';
+  if (!r.ok || j.success === false) {
+    cfDay.n--;
+    if (r.status === 429 || /neurons|limit|quota/i.test(err)) throw new HttpError(429, 'The free Cloudflare allowance for today is used up. It resets at midnight UTC.');
+    if (r.status === 401 || r.status === 403) throw new HttpError(503, 'Cloudflare refused the token. Check CF_API_TOKEN has the Workers AI permission and CF_ACCOUNT_ID is right.');
+    throw new HttpError(502, 'Cloudflare image error: ' + (err || r.status).toString().slice(0, 160));
+  }
+  const b64 = j.result && typeof j.result.image === 'string' ? j.result.image : '';
+  if (!b64) { cfDay.n--; throw new HttpError(422, 'Cloudflare did not return a picture. Describe it a little differently and try again.'); }
+  return { mime: 'image/jpeg', b64, provider: 'cloudflare' };
+}
+const imageProviders = () => [GEMINI_KEY ? 'gemini' : '', cfOn() ? 'cloudflare' : ''].filter(Boolean);
+// Tries each switched-on image service in turn. Moves on only when the first is out of allowance, unavailable or down.
+async function makeImage({ prompt, base, instruction }) {
+  const list = imageProviders();
+  if (!list.length) throw new HttpError(503, 'AI images are not switched on. Add GEMINI_API_KEY, or CF_ACCOUNT_ID and CF_API_TOKEN for the free Cloudflare service (see the README).');
+  let last = null;
+  for (const name of list) {
+    try {
+      if (name === 'gemini') {
+        const parts = [];
+        if (base) {
+          parts.push({ text: 'Edit this YouTube thumbnail (keep it 16:9 landscape and keep everything that is not mentioned the same). Change: ' + instruction + (prompt ? '\nThe thumbnail is for: ' + prompt.slice(0, 300) : '') });
+          parts.push({ inlineData: { mimeType: base.mime, data: base.b64 } });
+        } else parts.push({ text: 'Create a YouTube thumbnail image, 16:9 landscape, bold, high contrast, readable on a phone, no watermarks, no logos. ' + prompt });
+        const g = await geminiImage(parts); return { ...g, provider: 'gemini' };
+      }
+      const text = base ? (prompt ? prompt + '\nChange: ' + instruction : 'Change: ' + instruction) : prompt;
+      return await cfImage('YouTube thumbnail, bold, high contrast, readable on a phone, centered composition with the main subject in the middle and room at the edges, no watermark, no logos. ' + text);
+    } catch (e) {
+      last = e;
+      if (!(e instanceof HttpError) || ![429, 502, 503].includes(e.status)) throw e;
+    }
+  }
+  throw last;
 }
 
 const AI_THUMBCONCEPTS = [
@@ -2019,22 +2074,15 @@ app.post('/api/ai/image', wrap(async (req, res) => {
   const prompt = aiMulti(b.prompt, 1500), instruction = aiMulti(b.instruction, 600);
   let base = null;
   if (b.image) { base = dataImage(b.image); if (!base) throw new HttpError(400, 'That image could not be used. Use a JPEG, PNG or WebP.'); }
-  const parts = [];
-  if (base) {
-    if (instruction.length < 4) throw new HttpError(400, 'Say what to change.');
-    parts.push({ text: 'Edit this YouTube thumbnail (keep it 16:9 landscape and keep everything that is not mentioned the same). Change: ' + instruction + (prompt ? '\nThe thumbnail is for: ' + prompt.slice(0, 300) : '') });
-    parts.push({ inlineData: { mimeType: base.mime, data: base.b64 } });
-  } else {
-    if (prompt.length < 20) throw new HttpError(400, 'Describe the thumbnail first.');
-    parts.push({ text: 'Create a YouTube thumbnail image, 16:9 landscape, bold, high contrast, readable on a phone, no watermarks, no logos. ' + prompt });
-  }
-  const img = await geminiImage(parts);
+  if (base) { if (instruction.length < 4) throw new HttpError(400, 'Say what to change.'); }
+  else if (prompt.length < 20) throw new HttpError(400, 'Describe the thumbnail first.');
+  const img = await makeImage({ prompt, base, instruction });
   if (img.b64.length > 7e6) throw new HttpError(502, 'The image came back too large. Try again.');
-  res.json({ image: 'data:' + img.mime + ';base64,' + img.b64, model: GEMINI_IMAGE_MODEL });
+  res.json({ image: 'data:' + img.mime + ';base64,' + img.b64, model: img.provider === 'cloudflare' ? CF_MODEL : GEMINI_IMAGE_MODEL, provider: img.provider });
 }));
 
 app.get('/api/ai/image/status', wrap(async (req, res) => {
-  res.json({ model: GEMINI_IMAGE_MODEL, usedToday: imgDay.d === new Date().toISOString().slice(0, 10) ? imgDay.n : 0, dailyLimit: IMG_DAILY });
+  res.json({ model: GEMINI_IMAGE_MODEL, providers: imageProviders(), usedToday: imgDay.d === new Date().toISOString().slice(0, 10) ? imgDay.n : 0, dailyLimit: IMG_DAILY });
 }));
 
 /* ---------- planner ---------- */
@@ -2112,11 +2160,23 @@ app.post('/api/ai/assistant', wrap(async (req, res) => {
 /* ---------- dashboard: compare periods, and read the numbers ---------- */
 app.get('/api/my/compare', wrap(async (req, res) => {
   needSignIn(req);
-  const days = [7, 28, 90].includes(Number(req.query.days)) ? Number(req.query.days) : 28;
+  // Either a ready range (7, 28, 90 days ending yesterday) or your own from and to dates.
+  const dOk = v => /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) && !Number.isNaN(Date.parse(v + 'T00:00:00Z'));
+  const yest = Date.now() - 864e5;
+  let days = [7, 28, 90].includes(Number(req.query.days)) ? Number(req.query.days) : 28, endMs = yest, custom = false;
+  if (dOk(req.query.from) && dOk(req.query.to)) {
+    const f = Date.parse(req.query.from + 'T00:00:00Z'), t = Date.parse(req.query.to + 'T00:00:00Z');
+    if (t < f) throw new HttpError(400, 'The end date is before the start date.');
+    if (t > Date.parse(isoDate(yest) + 'T00:00:00Z')) throw new HttpError(400, 'The end date cannot be later than yesterday. YouTube numbers run about 2 days behind.');
+    const span = Math.round((t - f) / 864e5) + 1;
+    if (span > 365) throw new HttpError(400, 'Pick a range of one year or less.');
+    if (span < 3) throw new HttpError(400, 'Pick at least 3 days.');
+    days = span; endMs = t; custom = true;
+  }
   const { tok, s } = await myChannelItem(req, res);
-  const out = await cached('cmp:' + sha(s.rt) + ':' + days, 30 * 6e4, async () => {
-    const endC = isoDate(Date.now() - 864e5), startC = isoDate(Date.now() - days * 864e5);
-    const endP = isoDate(Date.now() - (days + 1) * 864e5), startP = isoDate(Date.now() - 2 * days * 864e5);
+  const out = await cached('cmp:' + sha(s.rt) + ':' + days + ':' + (custom ? isoDate(endMs) : ''), 30 * 6e4, async () => {
+    const endC = isoDate(endMs), startC = isoDate(endMs - (days - 1) * 864e5);
+    const endP = isoDate(endMs - days * 864e5), startP = isoDate(endMs - (2 * days - 1) * 864e5);
     const M = 'views,estimatedMinutesWatched,subscribersGained,subscribersLost,likes,comments';
     const sum = rows => rows.reduce((a, r) => { for (const k of ['views', 'estimatedMinutesWatched', 'subscribersGained', 'subscribersLost', 'likes', 'comments']) a[k] += Number(r[k]) || 0; return a; }, { views: 0, estimatedMinutesWatched: 0, subscribersGained: 0, subscribersLost: 0, likes: 0, comments: 0 });
     const [cur, prev, splitC, splitP] = await Promise.allSettled([
@@ -2130,7 +2190,7 @@ app.get('/api/my/compare', wrap(async (req, res) => {
     const split = rows => (rows.status === 'fulfilled' ? rows.value.map(r => ({ type: String(r.creatorContentType || ''), views: Number(r.views) || 0, minutes: Number(r.estimatedMinutesWatched) || 0, subs: Number(r.subscribersGained) || 0 })) : null);
     const totalsC = sum(daily);
     return {
-      days, range: { start: startC, end: endC, prevStart: startP, prevEnd: endP },
+      days, custom, range: { start: startC, end: endC, prevStart: startP, prevEnd: endP },
       current: totalsC, previous: prev.status === 'fulfilled' ? sum(prev.value) : null,
       recent7: sum(last7), avgPerDay: { views: daily.length ? totalsC.views / daily.length : 0 }, daily: daily.map(r => ({ day: r.day, views: Number(r.views) || 0 })),
       split: { current: split(splitC), previous: split(splitP) }
@@ -2172,6 +2232,73 @@ app.post('/api/ai/insights', wrap(async (req, res) => {
   res.json({ insights, model: GEMINI_MODEL });
 }));
 
+/* ---------- saved work in your database (Neon / Postgres) ---------- */
+// Set DATABASE_URL on Render (Neon gives you this). Without it, work stays in the browser only.
+const DB_URL = process.env.DATABASE_URL || process.env.NEON_DATABASE_URL || process.env.POSTGRES_URL || '';
+let storeImpl = null, storeIssue = '';
+function makePgStore(url) {
+  let Pool;
+  try { ({ Pool } = require('pg')); } catch (e) { storeIssue = 'The database add-on is missing. Upload package.json and package-lock.json to GitHub too.'; return null; }
+  const pool = new Pool({ connectionString: url, max: 3, idleTimeoutMillis: 10000, connectionTimeoutMillis: 10000, ssl: /localhost|127\.0\.0\.1/.test(url) ? false : { rejectUnauthorized: true } });
+  pool.on('error', () => {});
+  let ready = null;
+  const init = () => ready || (ready = pool.query('create table if not exists cd_store (owner text primary key, data jsonb not null, version integer not null default 1, updated_at timestamptz not null default now())').catch(e => { ready = null; throw e; }));
+  return {
+    async get(owner) {
+      await init();
+      const r = await pool.query('select data, version, updated_at from cd_store where owner = $1', [owner]);
+      return r.rows[0] ? { data: r.rows[0].data, version: r.rows[0].version, updatedAt: r.rows[0].updated_at } : null;
+    },
+    // Saves only if the stored version is the one the page last saw. Returns the new version, or null on a clash.
+    async put(owner, data, base) {
+      await init();
+      const r = await pool.query(
+        'insert into cd_store (owner, data, version) values ($1, $2::jsonb, 1) on conflict (owner) do update set data = excluded.data, version = cd_store.version + 1, updated_at = now() where cd_store.version = $3 returning version',
+        [owner, JSON.stringify(data), base]);
+      return r.rows[0] ? r.rows[0].version : null;
+    },
+    async remove(owner) { await init(); await pool.query('delete from cd_store where owner = $1', [owner]); }
+  };
+}
+if (DB_URL) storeImpl = makePgStore(DB_URL);
+const storeOwner = req => { const s = getSession(req); return (s && s.email ? String(s.email).toLowerCase() : 'owner').slice(0, 200); };
+const storeFail = e => { if (e instanceof HttpError) throw e; console.error('store:', e && e.message); throw new HttpError(503, 'The database could not be reached. Your work is still saved in this browser.'); };
+const STORE_KEYS = ['profile', 'profileNotes', 'ideas', 'projects', 'plan', 'chat'];
+function storeClean(d) {
+  if (!d || typeof d !== 'object' || Array.isArray(d) || d.v !== 1) throw new HttpError(400, 'That is not Creator Desk data.');
+  const out = { v: 1 };
+  for (const k of STORE_KEYS) out[k] = d[k] === undefined ? (['ideas', 'projects', 'plan', 'chat'].includes(k) ? [] : k === 'profileNotes' ? '' : null) : d[k];
+  for (const k of ['ideas', 'projects', 'plan', 'chat']) if (!Array.isArray(out[k])) throw new HttpError(400, 'That is not Creator Desk data.');
+  if (typeof out.profileNotes !== 'string') out.profileNotes = '';
+  if (JSON.stringify(out).length > 3500000) throw new HttpError(413, 'Your saved work is too large for the database. Export a backup and clear old scripts.');
+  return out;
+}
+app.get('/api/store', wrap(async (req, res) => {
+  if (!DB_URL) return res.json({ enabled: false, why: 'Add DATABASE_URL on the server to save your work in a database.' });
+  if (!storeImpl) return res.json({ enabled: false, why: storeIssue || 'The database is not ready.' });
+  try {
+    const r = await storeImpl.get(storeOwner(req));
+    res.json({ enabled: true, data: r ? r.data : null, version: r ? r.version : 0, updatedAt: r ? r.updatedAt : null });
+  } catch (e) { storeFail(e); }
+}));
+app.put('/api/store', wrap(async (req, res) => {
+  if (!storeImpl) throw new HttpError(503, 'The database is not switched on.');
+  const data = storeClean(req.body && req.body.data);
+  const base = Number.isInteger(req.body && req.body.version) && req.body.version >= 0 ? req.body.version : 0;
+  try {
+    const v = await storeImpl.put(storeOwner(req), data, base);
+    if (v === null) {
+      const cur = await storeImpl.get(storeOwner(req));
+      return res.status(409).json({ error: 'Newer work was saved from another device.', version: cur ? cur.version : 0 });
+    }
+    res.json({ ok: true, version: v });
+  } catch (e) { storeFail(e); }
+}));
+app.delete('/api/store', wrap(async (req, res) => {
+  if (!storeImpl) throw new HttpError(503, 'The database is not switched on.');
+  try { await storeImpl.remove(storeOwner(req)); res.json({ ok: true }); } catch (e) { storeFail(e); }
+}));
+
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found.' }));
 app.use((err, req, res, next) => {
   if (err.type === 'entity.too.large') return res.status(413).json({ error: 'That image or text is too large.' });
@@ -2182,7 +2309,7 @@ app.use((err, req, res, next) => {
 });
 
 module.exports = app;
-module.exports._test = { likeness, nearDup, retentionMoments, diagnose, nicheTerms, seal, unseal, scoreTitle, scoreDescription, scoreTags, buildTags, blendScore };
+module.exports._test = { setCf: (a, t) => { CF_ACCOUNT = a; CF_TOKEN = t; cfDay = { d: '', n: 0 }; }, setStore: x => { storeImpl = x; }, storeClean, likeness, nearDup, retentionMoments, diagnose, nicheTerms, seal, unseal, scoreTitle, scoreDescription, scoreTags, buildTags, blendScore };
 if (require.main === module) {
   app.listen(PORT, () => {
     console.log('Creator Desk is running at http://localhost:' + PORT);
