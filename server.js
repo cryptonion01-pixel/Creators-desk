@@ -2048,11 +2048,11 @@ const AI_THUMBCONCEPTS = [
   'Make the four concepts different in composition and idea (for example a close-up reaction, a before and after, a single object, a scene), not four versions of one idea.',
   'Each imagePrompt must be a complete description for an image generator: subject, action, composition, background, lighting, colour palette, and camera feel, in 16:9 landscape. Leave room for text where it helps.',
   'Never ask for a real, named person\'s face, logos, brand names or copyrighted characters. Use "a person" or invented people.',
-  'If "textOnImage" is false, say in the imagePrompt that there must be no text or letters in the image (the creator adds text later). If true, include the exact short text (max 4 words).',
+  'Image generators draw words badly, so NEVER ask for words, letters, numbers or logos inside the picture. Every imagePrompt must say there is no text in the image. If "textOnImage" is true, leave a clear, calm, uncluttered area on one side for words that the app adds afterwards, say which side in the imagePrompt, and put the words (max 4, punchy, not a copy of the title) in textOverlay and that side in textSide.',
   'The data may include titles of thumbnails that are winning in the niche and the profile. Use them for what viewers in this niche respond to, never to copy a design.',
   AI_COMMON_STYLE,
   '',
-  'Reply with JSON only: {"concepts":[{"name":"2 to 4 words","idea":"one sentence on the idea and why it fits","textOverlay":"max 4 words or empty","composition":"short","colors":"short","imagePrompt":"..."}]}'
+  'Reply with JSON only: {"concepts":[{"name":"2 to 4 words","idea":"one sentence on the idea and why it fits","textOverlay":"max 4 words or empty","textSide":"left, right, top, bottom or center","composition":"short","colors":"short","imagePrompt":"..."}]}'
 ].join('\n');
 
 app.post('/api/ai/thumbconcepts', wrap(async (req, res) => {
@@ -2063,7 +2063,7 @@ app.post('/api/ai/thumbconcepts', wrap(async (req, res) => {
   const data = { title, about, profile: profileIn(b.profile), preferredLook: aiStr(b.look, 200), textOnImage: b.text === true, winningTitlesInNiche: aiList(b.winners, 10, 120) };
   const o = await gemini(AI_THUMBCONCEPTS, [{ text: 'Propose the concepts.\nData:\n' + JSON.stringify(data) }], 4000, { temperature: 1 });
   const concepts = (Array.isArray(o.concepts) ? o.concepts : []).slice(0, 5).map(c => ({
-    name: aiStr(c && c.name, 50), idea: aiStr(c && c.idea, 300), textOverlay: aiStr(c && c.textOverlay, 40), composition: aiStr(c && c.composition, 200), colors: aiStr(c && c.colors, 120), imagePrompt: aiMulti(c && c.imagePrompt, 900)
+    name: aiStr(c && c.name, 50), idea: aiStr(c && c.idea, 300), textOverlay: aiStr(c && c.textOverlay, 40), textSide: ['left', 'right', 'top', 'bottom', 'center'].includes(c && c.textSide) ? c.textSide : 'left', composition: aiStr(c && c.composition, 200), colors: aiStr(c && c.colors, 120), imagePrompt: aiMulti(c && c.imagePrompt, 900)
   })).filter(c => c.imagePrompt.length > 30);
   if (concepts.length < 2) throw new HttpError(502, 'The AI answered in a form that could not be read. Try again.');
   res.json({ concepts, model: GEMINI_MODEL });

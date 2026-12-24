@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#0a0c10">
 <title>Creator Desk</title>
 <script>try{var t=JSON.parse(localStorage.getItem('cdesk_theme')||'null');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap">
 <style>
 /* Creator Desk design system. Calm editing-suite look: ink-blue neutrals, one cobalt accent,
    hairlines instead of shadows, sentence-case labels, tabular numbers.
@@ -426,6 +426,7 @@ body.ed-on .ed-only{display:inline-flex!important}
 .pat{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:12px 0}
 #cmpRange>div{flex:1 1 150px;min-width:0}
 
+.tgtxt{margin-top:8px}.tgtxt input{flex:1 1 180px;min-width:0}.tgtxt select{flex:0 0 auto;width:auto}
 .tbl{overflow-x:auto;margin-top:12px}
 .tbl table{width:100%;border-collapse:collapse;font-size:.92rem}
 .tbl th{font:600 12.5px var(--body);color:var(--muted);text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
@@ -733,7 +734,7 @@ body.ed-on .ed-only{display:inline-flex!important}
       <label for="tgabout" style="margin-top:12px">What the video is about</label><textarea id="tgabout" rows="2" maxlength="900" placeholder="A sentence or two"></textarea>
       <div class="fld" style="margin-top:12px">
         <div><label for="tglook">Look you want (optional)</label><input type="text" id="tglook" maxlength="200" placeholder="for example: dark, cinematic, one bright colour" autocomplete="off"></div>
-        <div style="display:flex;align-items:flex-end"><label class="chk" style="min-height:46px"><input type="checkbox" id="tgtext" checked> Put a few words on the image</label></div>
+        <div style="display:flex;align-items:flex-end"><label class="chk" style="min-height:46px"><input type="checkbox" id="tgtext" checked> Add a few words on top (the app draws them so they stay sharp)</label></div>
       </div>
       <div class="row" style="margin-top:12px;align-items:center"><button class="btn" id="tgconcepts" type="button" data-ic="sparkles">Suggest concepts</button><span class="count">Uses 1 AI request.</span></div>
       <p class="msg" id="tgmsg"></p>
@@ -2835,7 +2836,7 @@ async function idGather(){
   out.trending=rising.slice(0,25).map(v=>({title:v.title,vph:v.vph,short:v.short}));
   out.gems=((r&&r.gems)||[]).map(v=>({title:v.title,subs:v.subs,vph:v.vph}));
   out.related=[...((r&&r.keywords)||[]).slice(0,15).map(k=>k.term),...sug.slice(0,15)];
-  out.rivals=((lastRivals&&lastRivals.channels)||[]).flatMap(c=>(c.recent||c.videos||[]).map(v=>v.title)).slice(0,15);
+  out.rivals=((lastRivals&&lastRivals.channels)||[]).flatMap(c=>[c.recent,c.videos].find(Array.isArray)||[]).map(v=>v&&v.title).filter(Boolean).slice(0,15);
   out.own=allMine().slice(0,15).map(v=>v.title);
   return out;
 }
@@ -3100,21 +3101,43 @@ $('#tgconcepts').addEventListener('click',async()=>{
 });
 $('#tgconc').addEventListener('click',e=>{
   const g=e.target.closest('[data-cg]'),ed=e.target.closest('[data-ce]');
-  if(g){const c=TG.conc[+g.dataset.cg];if(c){$('#tgprompt').value=c.imagePrompt;tgMake(c.imagePrompt,c.name,g)}}
+  if(g){const c=TG.conc[+g.dataset.cg];if(c){$('#tgprompt').value=c.imagePrompt;tgMake(c.imagePrompt,c.name,g,$('#tgtext').checked?c.textOverlay:'',c.textSide)}}
   if(ed){const c=TG.conc[+ed.dataset.ce];if(c){$('#tgprompt').value=c.imagePrompt;$('#tgprompt').focus();$('#tgprompt').scrollIntoView({behavior:'smooth',block:'center'})}}
 });
-async function tgMake(prompt,label,btn){
+const tgP=p=>$('#tgtext').checked&&!/\b(no|without) (words|text|letters)\b/i.test(p)?p+' There must be no words, letters, numbers or logos anywhere in the picture. Keep one side clear and calm for text.':p;
+async function tgText(src,text,where,color){
+  try{await document.fonts.load('800 80px "Bricolage Grotesque"')}catch(e){}
+  const im=await new Promise((ok,bad)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>bad(new Error('The image could not be read.'));i.src=src});
+  const W=1280,H=720,cv=document.createElement('canvas');cv.width=W;cv.height=H;const cx=cv.getContext('2d');
+  const sc=Math.max(W/im.naturalWidth,H/im.naturalHeight);cx.drawImage(im,(W-im.naturalWidth*sc)/2,(H-im.naturalHeight*sc)/2,im.naturalWidth*sc,im.naturalHeight*sc);
+  const words=text.toUpperCase().split(/\s+/).filter(Boolean),fam='"Bricolage Grotesque","Arial Black",Impact,sans-serif',maxW=(where==='left'||where==='right')?W*.5:W*.86;
+  let size=170,lines=[];
+  for(;size>=48;size-=6){cx.font='800 '+size+'px '+fam;lines=[];let cur='';
+    for(const w of words){const t=cur?cur+' '+w:w;if(!cur||cx.measureText(t).width<=maxW)cur=t;else{lines.push(cur);cur=w}}
+    lines.push(cur);
+    if(lines.length<=3&&lines.every(l=>cx.measureText(l).width<=maxW)&&lines.length*size*1.05<=H*.6)break}
+  const lh=size*1.05,bh=lines.length*lh,y0=where==='top'?H*.07:where==='bottom'?H-H*.07-bh:(H-bh)/2;
+  const x=where==='left'?W*.05:where==='right'?W*.95:W/2;
+  const C={white:['#ffffff','#000000'],yellow:['#ffd60a','#000000'],red:['#ff3b30','#ffffff'],black:['#000000','#ffffff']}[color]||['#ffffff','#000000'];
+  cx.font='800 '+size+'px '+fam;cx.textAlign=where==='left'?'left':where==='right'?'right':'center';cx.textBaseline='middle';cx.lineJoin='round';cx.lineWidth=size*.16;
+  lines.forEach((l,i)=>{const y=y0+lh*(i+.5);cx.strokeStyle=C[1];cx.strokeText(l,x,y);cx.fillStyle=C[0];cx.fillText(l,x,y)});
+  let u='';for(let k=.92;k>=.45;k-=.1){u=cv.toDataURL('image/jpeg',k);if(u.length*.75<1.9e6)break}
+  return u;
+}
+async function tgMake(prompt,label,btn,words,side){
   setBtnBusy(btn,true);setBtnBusy($('#tggo'),true);setMsg('#tgmsg','Making the image. This takes up to a minute…');
   try{
-    const r=await api('/api/ai/image',{method:'POST',body:{prompt}});
-    const url=await tgScale(r.image,1280,720,.92);TG.imgs.unshift({id:uid(),url,prompt,label:label||''});tgGrid();setMsg('#tgmsg','Done. Scroll down to see it.');
+    const r=await api('/api/ai/image',{method:'POST',body:{prompt:tgP(prompt)}});
+    const url=await tgScale(r.image,1280,720,.92);TG.imgs.unshift({id:uid(),url,prompt,label:label||'',words:words||'',side:side||'left'});tgGrid();setMsg('#tgmsg','Done. Scroll down to see it.');
     $('#tggrid').scrollIntoView({behavior:'smooth',block:'start'});
   }catch(err){errBox('#tgmsg',err)}finally{setBtnBusy(btn,false);setBtnBusy($('#tggo'),false)}
 }
+$('#tgtext').addEventListener('change',()=>{if(TG.imgs.length)tgGrid()});
 $('#tggo').addEventListener('click',()=>{const p=$('#tgprompt').value.trim();if(p.length<20){setMsg('#tgmsg','Describe the image in a sentence or two first.',true);return}tgMake(p,'',null)});
 function tgGrid(){
   $('#tggrid').innerHTML=TG.imgs.map(g=>`<article class="gimg" data-g="${esc(g.id)}"><img src="${g.url}" alt="Generated thumbnail${g.label?': '+esc(g.label):''}">
     <div class="row"><button type="button" class="btn small" data-ga="score">Score it</button><button type="button" class="btn small ghost" data-ga="again">Another version</button><button type="button" class="btn small ghost" data-ga="dl">Download</button>${tgPut()}</div>
+    ${$('#tgtext').checked?`<div class="row tgtxt"><input type="text" data-words placeholder="Words on the picture (up to 4)" maxlength="40" aria-label="Words to put on this picture" value="${esc(g.words||'')}"><select data-where aria-label="Where the words go">${[['left','Left'],['right','Right'],['top','Top'],['bottom','Bottom'],['center','Centre']].map(o=>`<option value="${o[0]}"${(g.side||'left')===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select><select data-wcol aria-label="Colour of the words"><option value="white">White</option><option value="yellow">Yellow</option><option value="red">Red</option><option value="black">Black</option></select><button type="button" class="btn small" data-ga="text">Add words</button></div>`:''}
     <div class="row"><input type="text" data-edit placeholder="Change it in words, for example: make the background darker" maxlength="500" aria-label="Change this image"><button type="button" class="btn small" data-ga="edit">Apply</button></div>
     <div class="gscore"></div><p class="msg" style="margin:6px 0 0"></p></article>`).join('');
   decorate($('#tggrid'));
@@ -3126,13 +3149,19 @@ $('#tggrid').addEventListener('click',async e=>{
   if(a==='put'){
     const tv=tgVideo(),id=tv&&tv.id;if(!id){say('Choose one of your videos first.',true);return}
     armClick(b,'Confirm: replace thumbnail on YouTube',async()=>{say('Uploading…');try{await api('/api/my/video/thumbnail',{method:'POST',body:{id,image:g.url}});if(ED.mounted==='thumb'&&vState.cur&&vState.cur.id===id)$('#vth').src=g.url;say('Done. The new thumbnail is live. It can take a minute to show.')}catch(err){say(err.message,true)}});return}
+  if(a==='text'){
+    const w=card.querySelector('[data-words]').value.trim().replace(/\s+/g,' ');if(w.length<2){say('Type the words first.',true);return}
+    b.disabled=true;say('Adding the words…');
+    try{const side=card.querySelector('[data-where]').value,u=await tgText(g.base||g.url,w,side,card.querySelector('[data-wcol]').value);
+      TG.imgs.unshift({id:uid(),url:u,base:g.base||g.url,prompt:g.prompt,label:(g.label||'image')+' with words',words:w,side});tgGrid()}
+    catch(err){say(err.message,true)}finally{b.disabled=false}return}
   b.disabled=true;
   try{
     if(a==='score'){say('Reading the thumbnail…');const r=await api('/api/ai/thumb',{method:'POST',body:{image:await tgSmall(g.url),title:$('#tgtitle').value.trim(),about:$('#tgabout').value.trim()}});
       card.querySelector('.gscore').innerHTML=`<b>${r.score}/100</b> (AI judgment). ${esc(r.firstSecond||'')}${(r.fixes||[]).length?'<ul class="checks">'+r.fixes.slice(0,3).map(x=>`<li><span class="mk mid" aria-hidden="true">!</span><div>${esc(x)}</div></li>`).join('')+'</ul>':''}`;say('')}
-    else if(a==='again'){say('Making another version…');const r=await api('/api/ai/image',{method:'POST',body:{prompt:g.prompt}});TG.imgs.unshift({id:uid(),url:await tgScale(r.image,1280,720,.92),prompt:g.prompt,label:g.label});tgGrid()}
+    else if(a==='again'){say('Making another version…');const r=await api('/api/ai/image',{method:'POST',body:{prompt:tgP(g.prompt)}});TG.imgs.unshift({id:uid(),url:await tgScale(r.image,1280,720,.92),prompt:g.prompt,label:g.label,words:g.words,side:g.side});tgGrid()}
     else if(a==='edit'){const ins=card.querySelector('[data-edit]').value.trim();if(ins.length<4){say('Say what to change.',true);b.disabled=false;return}
-      say('Changing the image…');const r=await api('/api/ai/image',{method:'POST',body:{image:await tgSmall(g.url),instruction:ins,prompt:g.prompt}});TG.imgs.unshift({id:uid(),url:await tgScale(r.image,1280,720,.92),prompt:g.prompt,label:g.label?g.label+' (edited)':'edited'});tgGrid()}
+      say('Changing the image…');const r=await api('/api/ai/image',{method:'POST',body:{image:await tgSmall(g.base||g.url),instruction:ins,prompt:g.prompt}});TG.imgs.unshift({id:uid(),url:await tgScale(r.image,1280,720,.92),prompt:g.prompt,label:g.label?g.label+' (edited)':'edited',words:g.words,side:g.side});tgGrid()}
   }catch(err){say(err.message,true)}finally{b.disabled=false}
 });
 
