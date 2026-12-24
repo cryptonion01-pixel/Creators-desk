@@ -426,7 +426,7 @@ body.ed-on .ed-only{display:inline-flex!important}
 .pat{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:12px 0}
 #cmpRange>div{flex:1 1 150px;min-width:0}
 
-.tgplan .tgtxt select{max-width:100%}.tgtxt{margin-top:8px}.tgtxt input{flex:1 1 180px;min-width:0}.tgtxt select{flex:0 0 auto;width:auto}
+.tgtxt{margin-top:8px}.tgtxt input{flex:1 1 180px;min-width:0}.tgtxt select{flex:0 0 auto;width:auto}
 .tbl{overflow-x:auto;margin-top:12px}
 .tbl table{width:100%;border-collapse:collapse;font-size:.92rem}
 .tbl th{font:600 12.5px var(--body);color:var(--muted);text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
@@ -734,19 +734,15 @@ body.ed-on .ed-only{display:inline-flex!important}
       <label for="tgabout" style="margin-top:12px">What the video is about</label><textarea id="tgabout" rows="2" maxlength="900" placeholder="A sentence or two"></textarea>
       <div class="fld" style="margin-top:12px">
         <div><label for="tglook">Look you want (optional)</label><input type="text" id="tglook" maxlength="200" placeholder="for example: dark, cinematic, one bright colour" autocomplete="off"></div>
-        <div style="display:flex;align-items:flex-end"><label class="chk" style="min-height:46px"><input type="checkbox" id="tgtext" checked> Add a few words on top (the app draws them so they stay sharp)</label></div>
+        <div style="display:flex;align-items:flex-end"><label class="chk" style="min-height:46px"><input type="checkbox" id="tgtext" checked> Put a few words in the picture (the AI chooses and writes them)</label></div>
       </div>
       <div class="row" style="margin-top:12px;align-items:center"><button class="btn" id="tgconcepts" type="button" data-ic="sparkles">Suggest concepts</button><span class="count">Uses 1 AI request.</span></div>
       <p class="msg" id="tgmsg"></p>
       <p class="lnote needai" hidden>Needs the free AI key. The README explains it.</p>
       <div id="tgconc" class="cgrid"></div>
-      <label for="tgprompt" style="margin-top:14px">Or describe the image yourself</label>
-      <textarea id="tgprompt" rows="2" maxlength="1500" placeholder="For example: a close-up of a tired traveller at a night market, warm neon light, shallow focus, room on the left for text"></textarea>
-      <div id="tgplan" class="tgplan" hidden>
-        <p class="lnote" style="margin:12px 0 4px"><b>Words the AI chose.</b> The picture is made with this spot left empty, then the words are written there automatically. You can leave all of this as it is.</p>
-        <div class="row tgtxt" style="margin-top:0"><input type="text" id="tgpwords" maxlength="40" aria-label="Words for the picture" placeholder="Words on the picture"><select id="tgpplace" aria-label="Where the words go"></select><select id="tgpsize" aria-label="Size of the words"></select><select id="tgpcol" aria-label="Colour of the words"></select><select id="tgpfont" aria-label="Lettering style"></select><button type="button" class="btn small ghost" id="tgreplan" data-ic="sparkles">Choose new words</button></div>
-      </div>
-      <div class="row" style="margin-top:10px;align-items:center"><button class="btn ghost" id="tggo" type="button" data-ic="image">Make the image</button><span class="count">Each image uses 1 image request.</span></div>
+      <label for="tgprompt" style="margin-top:14px">The image description (the AI fills this in, or write your own)</label>
+      <textarea id="tgprompt" rows="4" maxlength="1800" placeholder="For example: a close-up of a tired traveller at a night market, warm neon light, shallow focus, room on the left for text"></textarea>
+            <div class="row" style="margin-top:10px;align-items:center"><button class="btn ghost" id="tggo" type="button" data-ic="image">Make the image</button><span class="count">Each image uses 1 image request.</span></div>
       <div id="tggrid" class="gridimg"></div>
       <p class="lnote">Images come from the AI image service you switched on (Gemini, or free Cloudflare). They are not stored here, so download the ones you like. A picture can only be put on a video after a second confirming press, and YouTube allows custom thumbnails on verified channels only.</p>
     </section>
@@ -2507,7 +2503,7 @@ function renderSettings(){
     ['Google sign-in',signedIn()?'Signed in as '+esc(ME.email||ME.name||'you'):(MODE==='oauth'?'Not signed in':'Not set up on the server')],
     ['YouTube data',H.keyConfigured?'Connected':'Off. Add YOUTUBE_API_KEY on the server'],
     ['Your analytics',signedIn()?(ME.analytics===false?'Not allowed. Sign out and sign in again':'Allowed'):'Needs Google sign-in'],
-    ['AI features',H.aiConfigured?'On':'Off. Add GEMINI_API_KEY on the server'],
+    ['AI features',H.aiConfigured?'On'+((H.aiBackups||[]).length?'. Backup writers: '+H.aiBackups.join(', '):'. No backup writer yet (see the README)'):'Off. Add GEMINI_API_KEY on the server'],
     ['Database',H.storeConfigured?(SYNC.on===true?'Connected':SYNC.on===false?'Set, but not ready. '+esc(SYNC.why):'Checking…'):'Off. Add DATABASE_URL on the server (work stays in this browser)'],
     ['AI images',(H.imageProviders||[]).length?'On: '+H.imageProviders.map(x=>x==='gemini'?'Gemini ('+esc(H.imageModel||'')+')':'Cloudflare (free)').join(' and ')+'. Press Test image service to check.':'Off. Add GEMINI_API_KEY, or CF_ACCOUNT_ID and CF_API_TOKEN for free Cloudflare images']
   ];
@@ -3103,39 +3099,28 @@ $('#tgconcepts').addEventListener('click',async()=>{
     TG.conc=r.concepts;tgConcepts();setMsg('#tgmsg',r.concepts.length+' concepts. Make an image from any of them.');
   }catch(err){errBox('#tgmsg',err)}finally{setBtnBusy(b,false)}
 });
+const TPL_AREA={tl:'top-left corner',tc:'top centre',tr:'top-right corner',ml:'left side',mc:'centre',mr:'right side',bl:'bottom-left corner',bc:'bottom centre',br:'bottom-right corner'},
+  TPL_OLD={left:'ml',right:'mr',top:'tc',bottom:'bc',center:'mc'},
+  TPL_FONTWORDS={impact:'tall, thick, condensed sans-serif capital letters',bold:'thick, clean, modern sans-serif capital letters',marker:'hand-painted thick brush-marker capital letters'},
+  TPL_SIZEWORDS={large:'very large',medium:'large',small:'medium-sized'},
+  TPL_OUTLINE={white:'black',yellow:'black',red:'white',black:'white',orange:'black',cyan:'black',green:'black'},
+  TXTMARK='\n\nText in the picture:';
+const planOf=c=>c&&c.textOverlay?{text:c.textOverlay,place:c.textPlace,size:c.textSize,color:c.textColor,font:c.textFont}:null;
+// The sentence that tells the image AI exactly what to write and where. It is shown in the description box.
+function tgBlock(pl){
+  const a=TPL_AREA[TPL_OLD[pl.place]||pl.place]||'left side';
+  return TXTMARK+' "'+pl.text+'" written in '+(TPL_SIZEWORDS[pl.size]||'very large')+' '+(TPL_FONTWORDS[pl.font]||TPL_FONTWORDS.impact)+', '+pl.color+' with a thick '+(TPL_OUTLINE[pl.color]||'black')+' outline, placed in the '+a+'. Spell it exactly like that and put no other words, letters or numbers anywhere in the picture.';
+}
+const tgScene=p=>String(p||'').split(TXTMARK)[0].trim();
+const tgWords=p=>{const m=String(p||'').match(/Text in the picture: "([^"]{2,40})"/);return m?m[1]:''};
+// The picture-only version, for the free Cloudflare image service, which cannot spell. The app then writes the words itself.
+const tgPlainOf=(scene,pl)=>pl?scene+' Keep the '+(TPL_AREA[TPL_OLD[pl.place]||pl.place]||'left side')+' of the picture clear, calm and uncluttered so large text can sit there, with the main subject elsewhere. There must be no words, letters, numbers or logos anywhere in the picture.':scene+' There must be no words, letters, numbers or logos anywhere in the picture.';
+function tgFill(scene,pl){$('#tgprompt').value=$('#tgtext').checked&&pl&&pl.text?scene+tgBlock(pl):scene;TG.plan=$('#tgtext').checked&&pl&&pl.text?pl:null}
 $('#tgconc').addEventListener('click',e=>{
   const g=e.target.closest('[data-cg]'),ed=e.target.closest('[data-ce]');
-  if(g){const c=TG.conc[+g.dataset.cg];if(c){$('#tgprompt').value=c.imagePrompt;planFill(planOf(c));tgMake(c.imagePrompt,c.name,g)}}
-  if(ed){const c=TG.conc[+ed.dataset.ce];if(c){$('#tgprompt').value=c.imagePrompt;planFill(planOf(c));$('#tgprompt').focus();$('#tgprompt').scrollIntoView({behavior:'smooth',block:'center'})}}
+  if(g){const c=TG.conc[+g.dataset.cg];if(c){tgFill(c.imagePrompt,planOf(c));tgMake(c.name,g)}}
+  if(ed){const c=TG.conc[+ed.dataset.ce];if(c){tgFill(c.imagePrompt,planOf(c));$('#tgprompt').focus();$('#tgprompt').scrollIntoView({behavior:'smooth',block:'center'})}}
 });
-const tgP=(p,pl)=>{if(!$('#tgtext').checked||!pl)return p;const a=TPL_AREA[TPL_OLD[pl.place]||pl.place]||'left side';return p+' Keep the '+a+' of the picture clear, calm and uncluttered so large text can sit there, with the main subject elsewhere. There must be no words, letters, numbers or logos anywhere in the picture.'};
-async function tgFinish(plain,meta){
-  const pl=meta.plan;let url=plain;
-  if($('#tgtext').checked&&pl&&pl.text){try{url=await tgText(plain,pl.text,pl.place,pl.color,pl.size,pl.font)}catch(e){url=plain}}
-  TG.imgs.unshift({id:uid(),url,base:plain,prompt:meta.prompt,label:meta.label||'',words:(pl&&pl.text)||'',side:(pl&&pl.place)||'ml',size:(pl&&pl.size)||'large',col:(pl&&pl.color)||'white',font:(pl&&pl.font)||'impact',plan:pl||null});
-}
-async function tgPlan(prompt){
-  const r=await api('/api/ai/thumbplan',{method:'POST',body:{prompt,title:$('#tgtitle').value.trim(),about:$('#tgabout').value.trim(),profile:profileAI()}});
-  planFill(r);return planRead();
-}
-const TPL_PLACES=[['tl','Top left'],['tc','Top centre'],['tr','Top right'],['ml','Middle left'],['mc','Middle centre'],['mr','Middle right'],['bl','Bottom left'],['bc','Bottom centre'],['br','Bottom right']],
-  TPL_SIZES=[['auto','Size: auto'],['large','Large'],['medium','Medium'],['small','Small']],
-  TPL_COLS=[['white','White'],['yellow','Yellow'],['red','Red'],['black','Black'],['orange','Orange'],['cyan','Cyan'],['green','Green']],
-  TPL_FONTS=[['impact','Bold impact'],['bold','Clean modern'],['marker','Hand-made']],
-  TPL_AREA={tl:'top-left corner',tc:'top centre',tr:'top-right corner',ml:'left side',mc:'centre',mr:'right side',bl:'bottom-left corner',bc:'bottom centre',br:'bottom-right corner'},
-  TPL_OLD={left:'ml',right:'mr',top:'tc',bottom:'bc',center:'mc'};
-const tplOpts=(list,sel)=>list.map(o=>`<option value="${o[0]}"${o[0]===sel?' selected':''}>${o[1]}</option>`).join('');
-function planFill(pl){
-  pl=pl||{};const place=TPL_OLD[pl.place]||pl.place||'ml';TG.planFor=$('#tgprompt').value.trim();
-  $('#tgpplace').innerHTML=tplOpts(TPL_PLACES,place);$('#tgpsize').innerHTML=tplOpts(TPL_SIZES,pl.size||'large');
-  $('#tgpcol').innerHTML=tplOpts(TPL_COLS,pl.color||'white');$('#tgpfont').innerHTML=tplOpts(TPL_FONTS,pl.font||'impact');
-  $('#tgpwords').value=pl.text||'';$('#tgplan').hidden=!$('#tgtext').checked||!pl.text;
-}
-function planRead(){
-  if(!$('#tgtext').checked)return null;const t=$('#tgpwords').value.trim().replace(/\s+/g,' ');if(t.length<2)return null;
-  return{text:t,place:$('#tgpplace').value,size:$('#tgpsize').value,color:$('#tgpcol').value,font:$('#tgpfont').value};
-}
-function planOf(c){return c&&c.textOverlay?{text:c.textOverlay,place:c.textPlace,size:c.textSize,color:c.textColor,font:c.textFont}:null}
 const TFONT={impact:['400','"Anton",Impact,"Arial Black",sans-serif',1.0],bold:['800','"Bricolage Grotesque","Arial Black",Impact,sans-serif',1.0],marker:['400','"Permanent Marker","Comic Sans MS",cursive',.92]};
 async function tgText(src,text,where,color,sizeKey,fontKey){
   const FT=TFONT[fontKey]||TFONT.impact;
@@ -3158,28 +3143,39 @@ async function tgText(src,text,where,color,sizeKey,fontKey){
   let u='';for(let k=.92;k>=.45;k-=.1){u=cv.toDataURL('image/jpeg',k);if(u.length*.75<1.9e6)break}
   return u;
 }
-async function tgMake(prompt,label,btn){
+async function tgFinish(plain,meta){
+  const pl=meta.plan;let url=plain;
+  // Gemini writes the words itself. Only when the free Cloudflare service made the picture does the app write them.
+  if(meta.provider==='cloudflare'&&pl&&pl.text){try{url=await tgText(plain,pl.text,pl.place,pl.color,pl.size,pl.font)}catch(e){url=plain}}
+  TG.imgs.unshift({id:uid(),url,base:plain,prompt:meta.prompt,full:meta.full,plain:meta.plain,label:meta.label||'',plan:pl||null,provider:meta.provider||''});
+}
+async function tgPlan(scene){
+  const r=await api('/api/ai/thumbplan',{method:'POST',body:{prompt:scene,title:$('#tgtitle').value.trim(),about:$('#tgabout').value.trim(),profile:profileAI()}});
+  return{text:r.text,place:r.place,size:r.size,color:r.color,font:r.font};
+}
+async function tgMake(label,btn){
   setBtnBusy(btn,true);setBtnBusy($('#tggo'),true);
   try{
-    let pl=planRead();if(pl&&TG.planFor!==String(prompt).trim())pl=null;
-    if($('#tgtext').checked&&!pl){setMsg('#tgmsg','The AI is choosing the words and where they go…');pl=await tgPlan(prompt)}
+    let scene=tgScene($('#tgprompt').value),pl=null;
+    if($('#tgtext').checked){
+      const w=tgWords($('#tgprompt').value);
+      if(w&&TG.plan)pl={...TG.plan,text:w};
+      else{setMsg('#tgmsg','The AI is choosing the words and where they go…');pl=await tgPlan(scene);tgFill(scene,pl)}
+    }else $('#tgprompt').value=scene;
+    const full=$('#tgtext').checked&&pl?scene+tgBlock(pl):scene+' There must be no words, letters, numbers or logos anywhere in the picture.';
+    const plain=tgPlainOf(scene,pl);
+    $('#tgprompt').value=$('#tgtext').checked&&pl?full:scene;
     setMsg('#tgmsg','Making the image. This takes up to a minute…');
-    const r=await api('/api/ai/image',{method:'POST',body:{prompt:tgP(prompt,pl)}});
-    await tgFinish(await tgScale(r.image,1280,720,.92),{prompt,label,plan:pl});tgGrid();setMsg('#tgmsg','Done. Scroll down to see it.');
+    const r=await api('/api/ai/image',{method:'POST',body:{prompt:full,plainPrompt:plain}});
+    await tgFinish(await tgScale(r.image,1280,720,.92),{prompt:scene,full,plain,label,plan:pl,provider:r.provider});tgGrid();setMsg('#tgmsg','Done. Scroll down to see it.');
     $('#tggrid').scrollIntoView({behavior:'smooth',block:'start'});
   }catch(err){errBox('#tgmsg',err)}finally{setBtnBusy(btn,false);setBtnBusy($('#tggo'),false)}
 }
-$('#tgtext').addEventListener('change',()=>{$('#tgplan').hidden=!$('#tgtext').checked||!$('#tgpwords').value.trim();if(TG.imgs.length)tgGrid()});
-$('#tgreplan').addEventListener('click',async()=>{
-  const p=$('#tgprompt').value.trim();if(p.length<20){setMsg('#tgmsg','Describe the image in a sentence or two first.',true);return}
-  const b=$('#tgreplan');setBtnBusy(b,true);setMsg('#tgmsg','The AI is choosing new words…');
-  try{await tgPlan(p);setMsg('#tgmsg','New words chosen. Press Make the image.')}catch(err){errBox('#tgmsg',err)}finally{setBtnBusy(b,false)}
-});
-$('#tggo').addEventListener('click',()=>{const p=$('#tgprompt').value.trim();if(p.length<20){setMsg('#tgmsg','Describe the image in a sentence or two first.',true);return}tgMake(p,'',null)});
+$('#tgtext').addEventListener('change',()=>{const sc=tgScene($('#tgprompt').value);if(!$('#tgtext').checked)$('#tgprompt').value=sc;else if(sc&&TG.plan)$('#tgprompt').value=sc+tgBlock(TG.plan)});
+$('#tggo').addEventListener('click',()=>{const p=tgScene($('#tgprompt').value);if(p.length<20){setMsg('#tgmsg','Describe the image in a sentence or two first.',true);return}tgMake('',null)});
 function tgGrid(){
   $('#tggrid').innerHTML=TG.imgs.map(g=>`<article class="gimg" data-g="${esc(g.id)}"><img src="${g.url}" alt="Generated thumbnail${g.label?': '+esc(g.label):''}">
     <div class="row"><button type="button" class="btn small" data-ga="score">Score it</button><button type="button" class="btn small ghost" data-ga="again">Another version</button><button type="button" class="btn small ghost" data-ga="dl">Download</button>${tgPut()}</div>
-    ${$('#tgtext').checked?`<div class="row tgtxt"><input type="text" data-words placeholder="Words on the picture (up to 4)" maxlength="40" aria-label="Words to put on this picture" value="${esc(g.words||'')}"><select data-where aria-label="Where the words go">${tplOpts(TPL_PLACES,TPL_OLD[g.side]||g.side||'ml')}</select><select data-wsize aria-label="Size of the words">${tplOpts(TPL_SIZES,g.size||'auto')}</select><select data-wcol aria-label="Colour of the words">${tplOpts(TPL_COLS,g.col||'white')}</select><select data-wfont aria-label="Lettering style">${tplOpts(TPL_FONTS,g.font||'impact')}</select><button type="button" class="btn small" data-ga="text">Change the words</button></div>`:''}
     <div class="row"><input type="text" data-edit placeholder="Change it in words, for example: make the background darker" maxlength="500" aria-label="Change this image"><button type="button" class="btn small" data-ga="edit">Apply</button></div>
     <div class="gscore"></div><p class="msg" style="margin:6px 0 0"></p></article>`).join('');
   decorate($('#tggrid'));
@@ -3191,20 +3187,13 @@ $('#tggrid').addEventListener('click',async e=>{
   if(a==='put'){
     const tv=tgVideo(),id=tv&&tv.id;if(!id){say('Choose one of your videos first.',true);return}
     armClick(b,'Confirm: replace thumbnail on YouTube',async()=>{say('Uploading…');try{await api('/api/my/video/thumbnail',{method:'POST',body:{id,image:g.url}});if(ED.mounted==='thumb'&&vState.cur&&vState.cur.id===id)$('#vth').src=g.url;say('Done. The new thumbnail is live. It can take a minute to show.')}catch(err){say(err.message,true)}});return}
-  if(a==='text'){
-    const w=card.querySelector('[data-words]').value.trim().replace(/\s+/g,' ');if(w.length<2){say('Type the words first.',true);return}
-    b.disabled=true;say('Adding the words…');
-    try{const side=card.querySelector('[data-where]').value,u=await tgText(g.base||g.url,w,side,card.querySelector('[data-wcol]').value,card.querySelector('[data-wsize]').value,card.querySelector('[data-wfont]').value);
-      const sz=card.querySelector('[data-wsize]').value,col=card.querySelector('[data-wcol]').value,fo=card.querySelector('[data-wfont]').value;
-      TG.imgs.unshift({id:uid(),url:u,base:g.base||g.url,prompt:g.prompt,label:(g.label||'image')+' with words',words:w,side,size:sz,col,font:fo,plan:{text:w,place:side,size:sz,color:col,font:fo}});tgGrid()}
-    catch(err){say(err.message,true)}finally{b.disabled=false}return}
   b.disabled=true;
   try{
     if(a==='score'){say('Reading the thumbnail…');const r=await api('/api/ai/thumb',{method:'POST',body:{image:await tgSmall(g.url),title:$('#tgtitle').value.trim(),about:$('#tgabout').value.trim()}});
       card.querySelector('.gscore').innerHTML=`<b>${r.score}/100</b> (AI judgment). ${esc(r.firstSecond||'')}${(r.fixes||[]).length?'<ul class="checks">'+r.fixes.slice(0,3).map(x=>`<li><span class="mk mid" aria-hidden="true">!</span><div>${esc(x)}</div></li>`).join('')+'</ul>':''}`;say('')}
-    else if(a==='again'){say('Making another version…');const r=await api('/api/ai/image',{method:'POST',body:{prompt:tgP(g.prompt,g.plan)}});await tgFinish(await tgScale(r.image,1280,720,.92),{prompt:g.prompt,label:g.label,plan:g.plan});tgGrid()}
+    else if(a==='again'){say('Making another version…');const r=await api('/api/ai/image',{method:'POST',body:{prompt:g.full||g.prompt,plainPrompt:g.plain||g.prompt}});await tgFinish(await tgScale(r.image,1280,720,.92),{prompt:g.prompt,full:g.full,plain:g.plain,label:g.label,plan:g.plan,provider:r.provider});tgGrid()}
     else if(a==='edit'){const ins=card.querySelector('[data-edit]').value.trim();if(ins.length<4){say('Say what to change.',true);b.disabled=false;return}
-      say('Changing the image…');const r=await api('/api/ai/image',{method:'POST',body:{image:await tgSmall(g.base||g.url),instruction:ins,prompt:g.prompt}});await tgFinish(await tgScale(r.image,1280,720,.92),{prompt:g.prompt,label:g.label?g.label+' (edited)':'edited',plan:g.plan});tgGrid()}
+      say('Changing the image…');const r=await api('/api/ai/image',{method:'POST',body:{image:await tgSmall(g.provider==='cloudflare'?(g.base||g.url):g.url),instruction:ins,prompt:g.prompt,plainPrompt:g.plain||g.prompt}});await tgFinish(await tgScale(r.image,1280,720,.92),{prompt:g.prompt,full:g.full,plain:g.plain,label:g.label?g.label+' (edited)':'edited',plan:g.plan,provider:r.provider});tgGrid()}
   }catch(err){say(err.message,true)}finally{b.disabled=false}
 });
 

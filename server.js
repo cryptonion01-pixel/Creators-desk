@@ -13,6 +13,11 @@ const PORT = process.env.PORT || 3000;
 const LIMIT = Number(process.env.DAILY_QUOTA || 10000);
 const GEMINI_KEY = process.env.GEMINI_API_KEY || '';
 const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+// Backup writing AIs, tried when Gemini is out of free allowance (all optional, all have free tiers).
+let ALT = { groq: process.env.GROQ_API_KEY || '', or: process.env.OPENROUTER_API_KEY || '' };
+const GROQ_MODEL = process.env.GROQ_MODEL || 'llama-3.3-70b-versatile';
+const OR_MODEL = process.env.OPENROUTER_MODEL || 'openrouter/free';
+const CF_TEXT_MODEL = process.env.CF_TEXT_MODEL || '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
 const AI_DAILY = Number(process.env.AI_DAILY || 300);
 const AI_PER_MIN = Number(process.env.AI_PER_MIN || 8);
 const ACCESS_CODE = process.env.ACCESS_CODE || '';
@@ -255,7 +260,7 @@ function needSignIn(req) {
 
 app.get('/api/health', (req, res) => {
   rollQuota();
-  res.json({ keyConfigured: !!KEY, aiConfigured: !!GEMINI_KEY, storeConfigured: !!DB_URL, imageModel: GEMINI_IMAGE_MODEL, imageProviders: imageProviders(), quotaUsed: quota.used, quotaLimit: LIMIT, mode: mode(), oauthIssue: OAUTH_ISSUE, redirectUri: redirectUri(req) });
+  res.json({ keyConfigured: !!KEY, aiConfigured: aiOn(), aiBackups: altProviders(), storeConfigured: !!DB_URL, imageModel: GEMINI_IMAGE_MODEL, imageProviders: imageProviders(), quotaUsed: quota.used, quotaLimit: LIMIT, mode: mode(), oauthIssue: OAUTH_ISSUE, redirectUri: redirectUri(req) });
 });
 app.get('/api/me', (req, res) => {
   const s = getSession(req);
@@ -765,15 +770,15 @@ function normTitles(arr, max) {
   }
   return out;
 }
-async function gemini(system, parts, maxTokens, opts) {
+async function geminiOnly(system, parts, maxTokens, opts) {
   opts = opts || {};
   if (!GEMINI_KEY) throw new HttpError(503, 'The AI features are not switched on. Add GEMINI_API_KEY on the server. It is free (see the README).');
   const now = Date.now();
   while (aiTimes.length && now - aiTimes[0] > 60000) aiTimes.shift();
-  if (aiTimes.length >= AI_PER_MIN) throw new HttpError(429, 'That was a lot of requests in a minute. Wait a moment and try again.');
+  if (aiTimes.length >= AI_PER_MIN) throw Object.assign(new HttpError(429, 'That was a lot of requests in a minute. Wait a moment and try again.'), { local: true });
   const day = new Date().toISOString().slice(0, 10);
   if (aiDay.d !== day) aiDay = { d: day, n: 0 };
-  if (aiDay.n >= AI_DAILY) throw new HttpError(429, 'The daily limit for AI requests is used up. It resets tomorrow.');
+  if (aiDay.n >= AI_DAILY) throw Object.assign(new HttpError(429, 'The daily limit for AI requests is used up. It resets tomorrow.'), { local: true });
   aiTimes.push(now); aiDay.n++;
   const body = {
     systemInstruction: { parts: [{ text: system }] },
@@ -809,6 +814,46 @@ async function gemini(system, parts, maxTokens, opts) {
   const o = aiJson(text);
   if (!o || typeof o !== 'object') throw new HttpError(502, 'The AI answered in a form that could not be read. Try again.');
   return o;
+}
+
+const altProviders = () => [ALT.groq ? 'groq' : '', ALT.or ? 'openrouter' : '', cfOn() ? 'cloudflare' : ''].filter(Boolean);
+const aiOn = () => !!GEMINI_KEY || altProviders().length > 0;
+async function altChat(base, key, model, system, text, maxTokens, temperature, json) {
+  const body = { model, messages: [{ role: 'system', content: system + '\nReply with one JSON object only.' }, { role: 'user', content: text }], temperature, max_tokens: Math.min(maxTokens || 4096, 8000) };
+  if (json) body.response_format = { type: 'json_object' };
+  const r = await fetch(base + '/chat/completions', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + key }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error('status ' + r.status);
+  return j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
+}
+// Tries the free backup AIs, in order. Returns null when none of them gave a readable answer.
+async function textFallback(system, parts, maxTokens, opts) {
+  if (parts.some(p => p && (p.inlineData || p.fileData))) return null;
+  const text = parts.map(p => (p && p.text) || '').join('\n'), temp = opts && opts.temperature != null ? opts.temperature : 1;
+  const tries = [];
+  if (ALT.groq) tries.push(() => altChat('https://api.groq.com/openai/v1', ALT.groq, GROQ_MODEL, system, text, maxTokens, temp, true));
+  if (ALT.or) tries.push(() => altChat('https://openrouter.ai/api/v1', ALT.or, OR_MODEL, system, text, maxTokens, temp, false));
+  if (cfOn()) tries.push(async () => {
+    const r = await fetch('https://api.cloudflare.com/client/v4/accounts/' + encodeURIComponent(CF_ACCOUNT) + '/ai/run/' + CF_TEXT_MODEL, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + CF_TOKEN }, body: JSON.stringify({ messages: [{ role: 'system', content: system + '\nReply with one JSON object only.' }, { role: 'user', content: text }], max_tokens: Math.min(maxTokens || 4096, 4000), temperature: temp }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error('status ' + r.status);
+    const out = j.result && j.result.response;
+    return typeof out === 'string' ? out : out && JSON.stringify(out);
+  });
+  for (const t of tries) {
+    try { const o = aiJson(await t()); if (o && typeof o === 'object') return o; } catch (e) { /* try the next one */ }
+  }
+  return null;
+}
+async function gemini(system, parts, maxTokens, opts) {
+  try { return await geminiOnly(system, parts, maxTokens, opts); }
+  catch (e) {
+    if (e instanceof HttpError && !e.local && [429, 502, 503].includes(e.status) && !(opts && opts.video)) {
+      const o = await textFallback(system, parts, maxTokens, opts);
+      if (o) return o;
+    }
+    throw e;
+  }
 }
 
 const AI_COMMON_STYLE = [
@@ -1119,7 +1164,7 @@ app.post('/api/optimize', wrap(async (req, res) => {
   const cur = { title: scoreTitle(title, ev), description: scoreDescription(desc, ev), tags: scoreTags(tagsIn, title, desc, ev) };
   // The AI step is optional. If it is off or fails, the real-evidence scores and the evidence-based tags still come back.
   let ai = null, aiNote = '';
-  if (!GEMINI_KEY) aiNote = 'The AI is not switched on, so no new title or description is written. Add the free GEMINI_API_KEY to get them.';
+  if (!aiOn()) aiNote = 'The AI is not switched on, so no new title or description is written. Add the free GEMINI_API_KEY to get them.';
   else {
     const data = {
       mainKeyword: keyword, kind, creatorTitle: title, creatorDescription: desc.slice(0, 1800), creatorTags: tagsIn.slice(0, 25),
@@ -1215,7 +1260,7 @@ async function ytThumbB64(id) {
 
 app.post('/api/ai/thumb', wrap(async (req, res) => {
   const b = req.body || {};
-  if (!GEMINI_KEY) throw new HttpError(503, 'The AI features are not switched on. Add GEMINI_API_KEY on the server. It is free (see the README).');
+  if (!aiOn()) throw new HttpError(503, 'The AI features are not switched on. Add GEMINI_API_KEY on the server. It is free (see the README).');
   let img = null;
   if (b.image) { img = dataImage(b.image); if (!img) throw new HttpError(400, 'That image could not be used. Use a JPEG, PNG or WebP.'); }
   else if (b.id) { if (!VID.test(String(b.id))) throw new HttpError(400, 'That is not a YouTube video link or ID.'); img = await ytThumbB64(String(b.id)); if (!img) throw new HttpError(404, 'No thumbnail found for that video.'); }
@@ -1232,7 +1277,7 @@ app.post('/api/ai/remix', wrap(async (req, res) => {
   const b = req.body || {};
   const id = String(b.id || '');
   if (!VID.test(id)) throw new HttpError(400, 'That is not a YouTube video link or ID.');
-  if (!GEMINI_KEY) throw new HttpError(503, 'The AI features are not switched on. Add GEMINI_API_KEY on the server. It is free (see the README).');
+  if (!aiOn()) throw new HttpError(503, 'The AI features are not switched on. Add GEMINI_API_KEY on the server. It is free (see the README).');
   const closeness = ['close', 'balanced', 'far'].includes(b.closeness) ? b.closeness : 'close';
   const v = await yt('videos', { part: 'snippet,statistics,contentDetails', id }, 1);
   const it = v.items && v.items[0];
@@ -1570,7 +1615,7 @@ const AI_SCRIPT = [
 ].join('\n');
 app.post('/api/ai/script', wrap(async (req, res) => {
   const b = req.body || {};
-  if (!GEMINI_KEY) throw new HttpError(503, 'The AI features are not switched on. Add GEMINI_API_KEY on the server. It is free (see the README).');
+  if (!aiOn()) throw new HttpError(503, 'The AI features are not switched on. Add GEMINI_API_KEY on the server. It is free (see the README).');
   const mode = b.mode === 'trending' ? 'trending' : 'own';
   const kind = b.kind === 'short' ? 'short' : 'long';
   const minutes = kind === 'short' ? 1 : Math.max(2, Math.min(20, Math.round(Number(b.minutes) || 8)));
@@ -1670,7 +1715,7 @@ app.post('/api/my/doctor/video', wrap(async (req, res) => {
   needSignIn(req);
   const id = String((req.body && req.body.id) || '');
   if (!/^[\w-]{6,20}$/.test(id)) throw new HttpError(400, 'Pick one of your videos first.');
-  if (!GEMINI_KEY) throw new HttpError(503, 'The AI features are not switched on. Add GEMINI_API_KEY on the server. It is free (see the README).');
+  if (!aiOn()) throw new HttpError(503, 'The AI features are not switched on. Add GEMINI_API_KEY on the server. It is free (see the README).');
   const transcript = aiMulti(req.body && req.body.transcript, 24000);
   const { tok, s, item } = await myChannelItem(req, res);
   const out = await cached('dv:' + sha(s.rt) + ':' + id + ':' + sha(transcript), 6 * 36e5, async () => {
@@ -1748,7 +1793,7 @@ const AI_PROFILE = [
 
 app.post('/api/ai/profile', wrap(async (req, res) => {
   const b = req.body || {};
-  if (!GEMINI_KEY) throw new HttpError(503, 'The AI features are not switched on. Add GEMINI_API_KEY on the server. It is free (see the README).');
+  if (!aiOn()) throw new HttpError(503, 'The AI features are not switched on. Add GEMINI_API_KEY on the server. It is free (see the README).');
   const videos = (Array.isArray(b.videos) ? b.videos : []).slice(0, 40).map(v => ({ title: aiStr(v && v.title, 120), views: Math.round(Number(v && v.views) || 0), kind: v && v.short ? 'short' : 'long' })).filter(v => v.title);
   const notes = aiMulti(b.notes, 1200);
   if (videos.length < 3 && notes.length < 20) throw new HttpError(400, 'There are not enough videos to read yet. Describe your channel in a few sentences instead.');
@@ -1789,7 +1834,7 @@ const AI_IDEAS = [
 
 app.post('/api/ai/ideas', wrap(async (req, res) => {
   const b = req.body || {};
-  if (!GEMINI_KEY) throw new HttpError(503, 'The AI features are not switched on. Add GEMINI_API_KEY on the server. It is free (see the README).');
+  if (!aiOn()) throw new HttpError(503, 'The AI features are not switched on. Add GEMINI_API_KEY on the server. It is free (see the README).');
   const profile = profileIn(b.profile);
   if (profile.niche.length < 8) throw new HttpError(400, 'Build your channel profile first, so the ideas fit your channel.');
   const want = Math.max(1, Math.min(8, Math.round(Number(b.count) || 6)));
@@ -1882,7 +1927,7 @@ const bibleIn = bi => {
 
 app.post('/api/ai/scenes', wrap(async (req, res) => {
   const b = req.body || {};
-  if (!GEMINI_KEY) throw new HttpError(503, 'The AI features are not switched on. Add GEMINI_API_KEY on the server. It is free (see the README).');
+  if (!aiOn()) throw new HttpError(503, 'The AI features are not switched on. Add GEMINI_API_KEY on the server. It is free (see the README).');
   const script = scriptIn(b.script);
   if (script.hook.spoken.length < 20 || !script.sections.length) throw new HttpError(400, 'Write or open a script first.');
   const kind = b.kind === 'short' ? 'short' : 'long';
@@ -1908,7 +1953,7 @@ const AI_SCENE = [
 
 app.post('/api/ai/scene', wrap(async (req, res) => {
   const b = req.body || {};
-  if (!GEMINI_KEY) throw new HttpError(503, 'The AI features are not switched on. Add GEMINI_API_KEY on the server. It is free (see the README).');
+  if (!aiOn()) throw new HttpError(503, 'The AI features are not switched on. Add GEMINI_API_KEY on the server. It is free (see the README).');
   const action = oneOf(b.action, ['regenerate', 'prompt', 'insert'], 'regenerate');
   const cur = b.scene && typeof b.scene === 'object' ? sceneOut(b.scene, Number(b.scene.n) || 1) : null;
   if (action !== 'insert' && !cur) throw new HttpError(400, 'Choose a scene first.');
@@ -1933,7 +1978,7 @@ const AI_SECTION = [
 
 app.post('/api/ai/script/section', wrap(async (req, res) => {
   const b = req.body || {};
-  if (!GEMINI_KEY) throw new HttpError(503, 'The AI features are not switched on. Add GEMINI_API_KEY on the server. It is free (see the README).');
+  if (!aiOn()) throw new HttpError(503, 'The AI features are not switched on. Add GEMINI_API_KEY on the server. It is free (see the README).');
   const script = scriptIn(b.script);
   const which = b.which === 'hook' || b.which === 'ending' ? b.which : Math.round(Number(b.which));
   if (typeof which === 'number' && !(which >= 0 && which < script.sections.length)) throw new HttpError(400, 'Choose a part of the script to rewrite.');
@@ -2017,7 +2062,7 @@ async function cfImage(prompt) {
 }
 const imageProviders = () => [GEMINI_KEY ? 'gemini' : '', cfOn() ? 'cloudflare' : ''].filter(Boolean);
 // Tries each switched-on image service in turn. Moves on only when the first is out of allowance, unavailable or down.
-async function makeImage({ prompt, base, instruction }) {
+async function makeImage({ prompt, plainPrompt, base, instruction }) {
   const list = imageProviders();
   if (!list.length) throw new HttpError(503, 'AI images are not switched on. Add GEMINI_API_KEY, or CF_ACCOUNT_ID and CF_API_TOKEN for the free Cloudflare service (see the README).');
   let last = null;
@@ -2028,10 +2073,10 @@ async function makeImage({ prompt, base, instruction }) {
         if (base) {
           parts.push({ text: 'Edit this YouTube thumbnail (keep it 16:9 landscape and keep everything that is not mentioned the same). Change: ' + instruction + (prompt ? '\nThe thumbnail is for: ' + prompt.slice(0, 300) : '') });
           parts.push({ inlineData: { mimeType: base.mime, data: base.b64 } });
-        } else parts.push({ text: 'Create a YouTube thumbnail image, 16:9 landscape, bold, high contrast, readable on a phone, no watermarks, no logos. ' + prompt });
+        } else parts.push({ text: 'Create a YouTube thumbnail image, 16:9 landscape, bold, high contrast, readable on a phone, no watermarks, no logos. If the description asks for text in the picture, write exactly those words with perfect spelling, big, thick and crisp, and nothing else. ' + prompt });
         const g = await geminiImage(parts); return { ...g, provider: 'gemini' };
       }
-      const text = base ? (prompt ? prompt + '\nChange: ' + instruction : 'Change: ' + instruction) : prompt;
+      const pp = plainPrompt || prompt, text = base ? (pp ? pp + '\nChange: ' + instruction : 'Change: ' + instruction) : pp;
       return await cfImage('YouTube thumbnail, bold, high contrast, readable on a phone, centered composition with the main subject in the middle and room at the edges, no watermark, no logos. ' + text);
     } catch (e) {
       last = e;
@@ -2058,7 +2103,7 @@ const AI_THUMBCONCEPTS = [
   'Make the four concepts different in composition and idea (for example a close-up reaction, a before and after, a single object, a scene), not four versions of one idea.',
   'Each imagePrompt must be a complete description for an image generator: subject, action, composition, background, lighting, colour palette, and camera feel, in 16:9 landscape. Leave room for text where it helps.',
   'Never ask for a real, named person\'s face, logos, brand names or copyrighted characters. Use "a person" or invented people.',
-  'Image generators draw words badly, so NEVER ask for words, letters, numbers or logos inside the picture. Every imagePrompt must say there is no text in the image. The app writes the words itself afterwards, so YOU decide all of it. If "textOnImage" is true, give every concept a text plan: textOverlay (max 4 punchy words that add to the title and do not copy it, in the language of the title), textPlace (where the words sit: one of tl, tc, tr, ml, mc, mr, bl, bc, br for top, middle or bottom with left, centre or right), textSize (large, medium or small), textColor (white, yellow, red, black, orange, cyan or green, whichever reads best against that picture), and textFont (impact for loud and bold, bold for clean and modern, marker for casual and hand-made). The imagePrompt must keep exactly that place empty: name it in plain words (for example "the top-left corner is a clear, dark, uncluttered area") and put the subject on the other side. If "textOnImage" is false leave textOverlay empty.',
+  'The picture is made by an image AI that can write short text inside the picture. The app adds a line to the end of your imagePrompt that spells out the words, their place and their lettering, so the imagePrompt itself describes the SCENE only: do not put the words in it and do not say there is no text. If "textOnImage" is true, give every concept a text plan: textOverlay (max 4 punchy words that add to the title and do not copy it, in the language of the title), textPlace (one of tl, tc, tr, ml, mc, mr, bl, bc, br for top, middle or bottom with left, centre or right), textSize (large, medium or small), textColor (white, yellow, red, black, orange, cyan or green, whichever reads best against that picture), and textFont (impact for loud and bold, bold for clean and modern, marker for casual and hand-made). Compose the scene so that exact place is calm and uncluttered (name it in plain words, for example "the top-left corner is a clear, dark area") and put the subject on the other side. If "textOnImage" is false leave textOverlay empty and say there is no text in the picture.',
   'The data may include titles of thumbnails that are winning in the niche and the profile. Use them for what viewers in this niche respond to, never to copy a design.',
   AI_COMMON_STYLE,
   '',
@@ -2067,7 +2112,7 @@ const AI_THUMBCONCEPTS = [
 
 app.post('/api/ai/thumbconcepts', wrap(async (req, res) => {
   const b = req.body || {};
-  if (!GEMINI_KEY) throw new HttpError(503, 'The AI features are not switched on. Add GEMINI_API_KEY on the server. It is free (see the README).');
+  if (!aiOn()) throw new HttpError(503, 'The AI features are not switched on. Add GEMINI_API_KEY on the server. It is free (see the README).');
   const title = aiStr(b.title, 140), about = aiMulti(b.about, 900);
   if (title.length < 6 && about.length < 15) throw new HttpError(400, 'Add the video title, or a sentence about the video, first.');
   const data = { title, about, profile: profileIn(b.profile), preferredLook: aiStr(b.look, 200), textOnImage: b.text === true, winningTitlesInNiche: aiList(b.winners, 10, 120) };
@@ -2090,8 +2135,8 @@ const AI_THUMBPLAN = [
 
 app.post('/api/ai/thumbplan', wrap(async (req, res) => {
   const b = req.body || {};
-  if (!GEMINI_KEY) throw new HttpError(503, 'The AI features are not switched on. Add GEMINI_API_KEY on the server. It is free (see the README).');
-  const prompt = aiMulti(b.prompt, 1500);
+  if (!aiOn()) throw new HttpError(503, 'The AI features are not switched on. Add GEMINI_API_KEY on the server. It is free (see the README).');
+  const prompt = aiMulti(b.prompt, 1800);
   if (prompt.length < 20) throw new HttpError(400, 'Describe the image in a sentence or two first.');
   const data = { title: aiStr(b.title, 140), about: aiMulti(b.about, 600), imageDescription: prompt, profile: profileIn(b.profile) };
   const o = await gemini(AI_THUMBPLAN, [{ text: 'Plan the words.\nData:\n' + JSON.stringify(data) }], 600, { temperature: 0.9 });
@@ -2103,12 +2148,12 @@ app.post('/api/ai/thumbplan', wrap(async (req, res) => {
 
 app.post('/api/ai/image', wrap(async (req, res) => {
   const b = req.body || {};
-  const prompt = aiMulti(b.prompt, 1500), instruction = aiMulti(b.instruction, 600);
+  const prompt = aiMulti(b.prompt, 1800), plainPrompt = aiMulti(b.plainPrompt, 1800), instruction = aiMulti(b.instruction, 600);
   let base = null;
   if (b.image) { base = dataImage(b.image); if (!base) throw new HttpError(400, 'That image could not be used. Use a JPEG, PNG or WebP.'); }
   if (base) { if (instruction.length < 4) throw new HttpError(400, 'Say what to change.'); }
   else if (prompt.length < 20) throw new HttpError(400, 'Describe the thumbnail first.');
-  const img = await makeImage({ prompt, base, instruction });
+  const img = await makeImage({ prompt, plainPrompt, base, instruction });
   if (img.b64.length > 7e6) throw new HttpError(502, 'The image came back too large. Try again.');
   res.json({ image: 'data:' + img.mime + ';base64,' + img.b64, model: img.provider === 'cloudflare' ? CF_MODEL : GEMINI_IMAGE_MODEL, provider: img.provider });
 }));
@@ -2131,7 +2176,7 @@ const AI_PLAN = [
 
 app.post('/api/ai/plan', wrap(async (req, res) => {
   const b = req.body || {};
-  if (!GEMINI_KEY) throw new HttpError(503, 'The AI features are not switched on. Add GEMINI_API_KEY on the server. It is free (see the README).');
+  if (!aiOn()) throw new HttpError(503, 'The AI features are not switched on. Add GEMINI_API_KEY on the server. It is free (see the README).');
   const profile = profileIn(b.profile);
   if (profile.niche.length < 8) throw new HttpError(400, 'Build your channel profile first, so the plan fits your channel.');
   const perWeek = Math.max(1, Math.min(7, Math.round(Number(b.perWeek) || 2))), weeks = Math.max(1, Math.min(4, Math.round(Number(b.weeks) || 4)));
@@ -2170,7 +2215,7 @@ const AI_ASSIST = [
 
 app.post('/api/ai/assistant', wrap(async (req, res) => {
   const b = req.body || {};
-  if (!GEMINI_KEY) throw new HttpError(503, 'The AI features are not switched on. Add GEMINI_API_KEY on the server. It is free (see the README).');
+  if (!aiOn()) throw new HttpError(503, 'The AI features are not switched on. Add GEMINI_API_KEY on the server. It is free (see the README).');
   const message = aiMulti(b.message, 1200);
   if (message.length < 2) throw new HttpError(400, 'Type your question first.');
   const history = (Array.isArray(b.history) ? b.history : []).slice(-8).map(h => ({ role: h && h.role === 'assistant' ? 'assistant' : 'user', text: aiMulti(h && h.text, 900) })).filter(h => h.text);
@@ -2244,7 +2289,7 @@ const AI_INSIGHTS = [
 
 app.post('/api/ai/insights', wrap(async (req, res) => {
   const b = req.body || {};
-  if (!GEMINI_KEY) throw new HttpError(503, 'The AI features are not switched on. Add GEMINI_API_KEY on the server. It is free (see the README).');
+  if (!aiOn()) throw new HttpError(503, 'The AI features are not switched on. Add GEMINI_API_KEY on the server. It is free (see the README).');
   const num = o => { const r = {}; if (o && typeof o === 'object') for (const k of ['views', 'estimatedMinutesWatched', 'subscribersGained', 'subscribersLost', 'likes', 'comments']) { const n = Number(o[k]); if (Number.isFinite(n)) r[k] = Math.round(n); } return Object.keys(r).length ? r : null; };
   const cur = num(b.current);
   if (!cur || !cur.views) throw new HttpError(400, 'There are no numbers to read yet. Load the dashboard first.');
@@ -2341,7 +2386,7 @@ app.use((err, req, res, next) => {
 });
 
 module.exports = app;
-module.exports._test = { setCf: (a, t) => { CF_ACCOUNT = a; CF_TOKEN = t; cfDay = { d: '', n: 0 }; }, setStore: x => { storeImpl = x; }, storeClean, likeness, nearDup, retentionMoments, diagnose, nicheTerms, seal, unseal, scoreTitle, scoreDescription, scoreTags, buildTags, blendScore };
+module.exports._test = { setAlt: (g, o) => { ALT = { groq: g || '', or: o || '' }; }, setCf: (a, t) => { CF_ACCOUNT = a; CF_TOKEN = t; cfDay = { d: '', n: 0 }; }, setStore: x => { storeImpl = x; }, storeClean, likeness, nearDup, retentionMoments, diagnose, nicheTerms, seal, unseal, scoreTitle, scoreDescription, scoreTags, buildTags, blendScore };
 if (require.main === module) {
   app.listen(PORT, () => {
     console.log('Creator Desk is running at http://localhost:' + PORT);

@@ -105,6 +105,11 @@ Optional settings, only if you need them:
 | `AI_DAILY` | Most AI requests per day. Default 300. |
 | `AI_PER_MIN` | Most AI requests per minute. Default 8. |
 | `GEMINI_IMAGE_MODEL` | Which Gemini model makes thumbnail images. Default `gemini-2.5-flash-image`. |
+| `GROQ_API_KEY` | Optional free backup writer. Used when Gemini runs out of its free allowance. |
+| `GROQ_MODEL` | Which Groq model writes. Default `llama-3.3-70b-versatile`. Change it if Groq retires that name. |
+| `OPENROUTER_API_KEY` | Optional second free backup writer. |
+| `OPENROUTER_MODEL` | Which OpenRouter model writes. Default `openrouter/free`. A name ending in `:free` also works. |
+| `CF_TEXT_MODEL` | Which Cloudflare model writes when the Cloudflare keys are set. Default `@cf/meta/llama-3.3-70b-instruct-fp8-fast`. |
 | `IMAGE_DAILY` | Most AI images per day. Default 40. |
 | `IMAGE_PER_MIN` | Most AI images per minute. Default 6. |
 
@@ -121,7 +126,7 @@ Keep the key only in Render. Never put it in GitHub.
 
 - **Channel profile and Ideas:** the profile is built from your own videos and your notes. Ideas are written only from evidence the app supplies (trending, gems, related searches, rivals, your videos). Each idea lists what it rests on. An idea with no evidence is marked low confidence.
 - **Scene plan:** each scene has a visual prompt written for an AI video tool of your choice. Prompts keep the same characters and look from the bible. The app does not generate video.
-- **AI thumbnails:** everything is made by AI (there is no hand-made designer). You describe the video, pick one of four concepts, then get a real image that you can change in words, score and download. **Words on the picture are automatic.** Image AI spells badly, so the AI draws the picture with one calm empty spot and no letters, and the app writes the words there in a real font. The AI decides all of it for you: the words, the place (nine spots), the size, the colour and the lettering (bold impact, clean modern or hand-made). Each concept carries its own plan. The plan shows under the description box before you press **Make the image**, so you can see it. If you write the description yourself, the AI plans the words first (1 extra AI request). The finished picture already has the words on it, and the plain picture is kept behind it. Everything stays editable under the picture (**Change the words**) and **Choose new words** asks the AI again, but you never have to touch it. Another version and Change it in words write the words again by themselves. In **Manage**, open a video, go to its **Thumbnail** tab and the picture goes straight onto that video after a second confirming press. **Some free Gemini keys have no image allowance.** Use Settings, **Test image service**, and see "Free image service from Cloudflare" below if it says no.
+- **AI thumbnails:** everything is made by AI (there is no hand-made designer). You describe the video, pick one of four concepts, then get a real image that you can change in words, score and download. **The image AI writes the words itself.** There are no word controls to fix by hand. Each concept comes with the words, where they go, the size, the colour and the lettering style the AI chose. They are written into the description box as one plain sentence, for example `Text in the picture: "REAL COST" written in very large tall, thick, condensed sans-serif capital letters, yellow with a thick black outline, placed in the top-right corner.` You can read it and edit it like any other text. Press **Make the image** and the image AI draws the picture with those words in it. If you write the description yourself, the AI first chooses the words and adds that sentence for you (1 extra AI request). Untick **Put a few words in the picture** for a picture with no text. **Gemini images** can write short text well. The free **Cloudflare** image service spells badly, so when only Cloudflare can draw, the app asks it for a picture with an empty spot and writes the words there itself in a real font, automatically. In **Manage**, open a video, go to its **Thumbnail** tab and the picture goes straight onto that video after a second confirming press. **Some free Gemini keys have no image allowance.** Use Settings, **Test image service**, and see "Free image service from Cloudflare" below if it says no.
 - **Planner, Assistant and Insights:** one AI request each. Insights without quoted numbers are dropped.
 
 ### Limits worth knowing
@@ -150,6 +155,15 @@ Optional settings: `CF_IMAGE_MODEL` (default is the FLUX schnell model) and `CF_
 Honest limits: I could not test this against the real Cloudflare. As far as I know the free plan gives a daily allowance that resets, and a thumbnail-size picture uses more of it than a tiny test picture, so expect dozens of images a day, not hundreds. "Change it in words" is approximate on Cloudflare because the picture is redrawn from the description plus your change.
 
 ---
+
+## Backup writing AIs (when Gemini says the allowance is used up)
+
+Gemini's free writing allowance is small. Add any of these free backups in Render, Environment. The app tries Gemini first and moves to a backup only when Gemini refuses. Pictures are not affected.
+1. **Groq** (fast, no card): make an account at console.groq.com, open **API Keys**, create a key, add it as `GROQ_API_KEY`.
+2. **OpenRouter** (many free models): make an account at openrouter.ai, create a key, add it as `OPENROUTER_API_KEY`.
+3. **Cloudflare** (you may already have this for images): `CF_ACCOUNT_ID` and `CF_API_TOKEN` also let the app write text. The token needs Workers AI permission.
+
+Settings, **Connections** shows the backups the app can see. Backups write plain text only, so anything that needs the AI to look at a picture or a video still uses Gemini. Free limits change often, so check each provider's own page.
 
 ## Part E. Save your work in a Neon database (about 3 minutes)
 
