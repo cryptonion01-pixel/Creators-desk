@@ -2041,6 +2041,16 @@ async function makeImage({ prompt, base, instruction }) {
   throw last;
 }
 
+
+const TP_PLACES = ['tl', 'tc', 'tr', 'ml', 'mc', 'mr', 'bl', 'bc', 'br'], TP_SIZES = ['large', 'medium', 'small'],
+  TP_COLORS = ['white', 'yellow', 'red', 'black', 'orange', 'cyan', 'green'], TP_FONTS = ['impact', 'bold', 'marker'];
+function thumbPlanBits(c) {
+  c = c || {};
+  const legacy = { left: 'ml', right: 'mr', top: 'tc', bottom: 'bc', center: 'mc' }[c.textSide];
+  const pick = (v, list, d) => (list.includes(String(v || '').toLowerCase()) ? String(v).toLowerCase() : d);
+  return { textPlace: pick(c.textPlace || legacy, TP_PLACES, 'ml'), textSize: pick(c.textSize, TP_SIZES, 'large'), textColor: pick(c.textColor, TP_COLORS, 'white'), textFont: pick(c.textFont, TP_FONTS, 'impact') };
+}
+
 const AI_THUMBCONCEPTS = [
   'TASK: thumbconcepts',
   'You are a YouTube thumbnail art director. Propose 4 clearly different thumbnail concepts for ONE video.',
@@ -2048,11 +2058,11 @@ const AI_THUMBCONCEPTS = [
   'Make the four concepts different in composition and idea (for example a close-up reaction, a before and after, a single object, a scene), not four versions of one idea.',
   'Each imagePrompt must be a complete description for an image generator: subject, action, composition, background, lighting, colour palette, and camera feel, in 16:9 landscape. Leave room for text where it helps.',
   'Never ask for a real, named person\'s face, logos, brand names or copyrighted characters. Use "a person" or invented people.',
-  'Image generators draw words badly, so NEVER ask for words, letters, numbers or logos inside the picture. Every imagePrompt must say there is no text in the image. If "textOnImage" is true, leave a clear, calm, uncluttered area on one side for words that the app adds afterwards, say which side in the imagePrompt, and put the words (max 4, punchy, not a copy of the title) in textOverlay and that side in textSide.',
+  'Image generators draw words badly, so NEVER ask for words, letters, numbers or logos inside the picture. Every imagePrompt must say there is no text in the image. The app writes the words itself afterwards, so YOU decide all of it. If "textOnImage" is true, give every concept a text plan: textOverlay (max 4 punchy words that add to the title and do not copy it, in the language of the title), textPlace (where the words sit: one of tl, tc, tr, ml, mc, mr, bl, bc, br for top, middle or bottom with left, centre or right), textSize (large, medium or small), textColor (white, yellow, red, black, orange, cyan or green, whichever reads best against that picture), and textFont (impact for loud and bold, bold for clean and modern, marker for casual and hand-made). The imagePrompt must keep exactly that place empty: name it in plain words (for example "the top-left corner is a clear, dark, uncluttered area") and put the subject on the other side. If "textOnImage" is false leave textOverlay empty.',
   'The data may include titles of thumbnails that are winning in the niche and the profile. Use them for what viewers in this niche respond to, never to copy a design.',
   AI_COMMON_STYLE,
   '',
-  'Reply with JSON only: {"concepts":[{"name":"2 to 4 words","idea":"one sentence on the idea and why it fits","textOverlay":"max 4 words or empty","textSide":"left, right, top, bottom or center","composition":"short","colors":"short","imagePrompt":"..."}]}'
+  'Reply with JSON only: {"concepts":[{"name":"2 to 4 words","idea":"one sentence on the idea and why it fits","textOverlay":"max 4 words or empty","textPlace":"tl|tc|tr|ml|mc|mr|bl|bc|br","textSize":"large|medium|small","textColor":"white|yellow|red|black|orange|cyan|green","textFont":"impact|bold|marker","composition":"short","colors":"short","imagePrompt":"..."}]}'
 ].join('\n');
 
 app.post('/api/ai/thumbconcepts', wrap(async (req, res) => {
@@ -2063,10 +2073,32 @@ app.post('/api/ai/thumbconcepts', wrap(async (req, res) => {
   const data = { title, about, profile: profileIn(b.profile), preferredLook: aiStr(b.look, 200), textOnImage: b.text === true, winningTitlesInNiche: aiList(b.winners, 10, 120) };
   const o = await gemini(AI_THUMBCONCEPTS, [{ text: 'Propose the concepts.\nData:\n' + JSON.stringify(data) }], 4000, { temperature: 1 });
   const concepts = (Array.isArray(o.concepts) ? o.concepts : []).slice(0, 5).map(c => ({
-    name: aiStr(c && c.name, 50), idea: aiStr(c && c.idea, 300), textOverlay: aiStr(c && c.textOverlay, 40), textSide: ['left', 'right', 'top', 'bottom', 'center'].includes(c && c.textSide) ? c.textSide : 'left', composition: aiStr(c && c.composition, 200), colors: aiStr(c && c.colors, 120), imagePrompt: aiMulti(c && c.imagePrompt, 900)
+    name: aiStr(c && c.name, 50), idea: aiStr(c && c.idea, 300), textOverlay: aiStr(c && c.textOverlay, 40), ...thumbPlanBits(c), composition: aiStr(c && c.composition, 200), colors: aiStr(c && c.colors, 120), imagePrompt: aiMulti(c && c.imagePrompt, 900)
   })).filter(c => c.imagePrompt.length > 30);
   if (concepts.length < 2) throw new HttpError(502, 'The AI answered in a form that could not be read. Try again.');
   res.json({ concepts, model: GEMINI_MODEL });
+}));
+
+const AI_THUMBPLAN = [
+  'TASK: thumbplan',
+  'You are a YouTube thumbnail art director. An image generator will draw the picture described below WITHOUT any words. The app then writes the words on top, so you decide the words and exactly how they look.',
+  'Decide: "text" (max 4 punchy words that add to the title and do not copy it, in the language of the title, no quotation marks); "place" (one of tl, tc, tr, ml, mc, mr, bl, bc, br: the part of the picture that is empty or calm in the description; if the description names a side or corner use it, otherwise opposite the main subject); "size" (large, medium or small); "color" (white, yellow, red, black, orange, cyan or green: the one that reads best against the colours described); "font" (impact for loud and bold, bold for clean and modern, marker for casual and hand-made).',
+  AI_COMMON_STYLE,
+  '',
+  'Reply with JSON only: {"text":"...","place":"ml","size":"large","color":"yellow","font":"impact"}'
+].join('\n');
+
+app.post('/api/ai/thumbplan', wrap(async (req, res) => {
+  const b = req.body || {};
+  if (!GEMINI_KEY) throw new HttpError(503, 'The AI features are not switched on. Add GEMINI_API_KEY on the server. It is free (see the README).');
+  const prompt = aiMulti(b.prompt, 1500);
+  if (prompt.length < 20) throw new HttpError(400, 'Describe the image in a sentence or two first.');
+  const data = { title: aiStr(b.title, 140), about: aiMulti(b.about, 600), imageDescription: prompt, profile: profileIn(b.profile) };
+  const o = await gemini(AI_THUMBPLAN, [{ text: 'Plan the words.\nData:\n' + JSON.stringify(data) }], 600, { temperature: 0.9 });
+  const bits = thumbPlanBits({ textPlace: o && o.place, textSize: o && o.size, textColor: o && o.color, textFont: o && o.font });
+  const text = aiStr(o && o.text, 40).replace(/["“”]/g, '');
+  if (text.length < 2) throw new HttpError(502, 'The AI answered in a form that could not be read. Try again.');
+  res.json({ text, place: bits.textPlace, size: bits.textSize, color: bits.textColor, font: bits.textFont, model: GEMINI_MODEL });
 }));
 
 app.post('/api/ai/image', wrap(async (req, res) => {
