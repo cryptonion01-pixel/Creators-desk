@@ -3105,14 +3105,16 @@ const TPL_AREA={tl:'top-left corner',tc:'top centre',tr:'top-right corner',ml:'l
   TPL_SIZEWORDS={large:'very large',medium:'large',small:'medium-sized'},
   TPL_OUTLINE={white:'black',yellow:'black',red:'white',black:'white',orange:'black',cyan:'black',green:'black'},
   TXTMARK='\n\nText in the picture:';
-const planOf=c=>c&&c.textOverlay?{text:c.textOverlay,place:c.textPlace,size:c.textSize,color:c.textColor,font:c.textFont}:null;
+const planOf=c=>c&&c.textOverlay?{text:c.textOverlay,sub:c.textSub||'',style:c.textStyle||'',place:c.textPlace,size:c.textSize,color:c.textColor,font:c.textFont}:null;
 // The sentence that tells the image AI exactly what to write and where. It is shown in the description box.
 function tgBlock(pl){
   const a=TPL_AREA[TPL_OLD[pl.place]||pl.place]||'left side';
-  return TXTMARK+' "'+pl.text+'" written in '+(TPL_SIZEWORDS[pl.size]||'very large')+' '+(TPL_FONTWORDS[pl.font]||TPL_FONTWORDS.impact)+', '+pl.color+' with a thick '+(TPL_OUTLINE[pl.color]||'black')+' outline, placed in the '+a+'. Spell it exactly like that and put no other words, letters or numbers anywhere in the picture.';
+  const look=pl.style||((TPL_SIZEWORDS[pl.size]||'very large')+' '+(TPL_FONTWORDS[pl.font]||TPL_FONTWORDS.impact)+', '+pl.color+' with a thick '+(TPL_OUTLINE[pl.color]||'black')+' outline');
+  return TXTMARK+' the title "'+pl.text+'"'+(pl.sub?', with a smaller subtitle "'+pl.sub+'" on a glowing plaque or banner under it,':'')+' designed as part of the artwork itself and not a flat overlay, in this lettering style: '+look+', placed in the '+a+', matching the light and mood of the scene. Spell every word exactly like that and put no other words, letters or numbers anywhere in the picture.';
 }
 const tgScene=p=>String(p||'').split(TXTMARK)[0].trim();
-const tgWords=p=>{const m=String(p||'').match(/Text in the picture: "([^"]{2,40})"/);return m?m[1]:''};
+const tgWords=p=>{const m=String(p||'').match(/Text in the picture: the title "([^"]{2,60})"/);return m?m[1]:''};
+const tgSubOf=p=>{const m=String(p||'').match(/subtitle "([^"]{2,60})"/);return m?m[1]:''};
 // The picture-only version, for the free Cloudflare image service, which cannot spell. The app then writes the words itself.
 const tgPlainOf=(scene,pl)=>pl?scene+' Keep the '+(TPL_AREA[TPL_OLD[pl.place]||pl.place]||'left side')+' of the picture clear, calm and uncluttered so large text can sit there, with the main subject elsewhere. There must be no words, letters, numbers or logos anywhere in the picture.':scene+' There must be no words, letters, numbers or logos anywhere in the picture.';
 function tgFill(scene,pl){$('#tgprompt').value=$('#tgtext').checked&&pl&&pl.text?scene+tgBlock(pl):scene;TG.plan=$('#tgtext').checked&&pl&&pl.text?pl:null}
@@ -3151,7 +3153,7 @@ async function tgFinish(plain,meta){
 }
 async function tgPlan(scene){
   const r=await api('/api/ai/thumbplan',{method:'POST',body:{prompt:scene,title:$('#tgtitle').value.trim(),about:$('#tgabout').value.trim(),profile:profileAI()}});
-  return{text:r.text,place:r.place,size:r.size,color:r.color,font:r.font};
+  return{text:r.text,sub:r.sub||'',style:r.style||'',place:r.place,size:r.size,color:r.color,font:r.font};
 }
 async function tgMake(label,btn){
   setBtnBusy(btn,true);setBtnBusy($('#tggo'),true);
@@ -3159,7 +3161,7 @@ async function tgMake(label,btn){
     let scene=tgScene($('#tgprompt').value),pl=null;
     if($('#tgtext').checked){
       const w=tgWords($('#tgprompt').value);
-      if(w&&TG.plan)pl={...TG.plan,text:w};
+      if(w&&TG.plan)pl={...TG.plan,text:w,sub:tgSubOf($('#tgprompt').value)};
       else{setMsg('#tgmsg','The AI is choosing the words and where they go…');pl=await tgPlan(scene);tgFill(scene,pl)}
     }else $('#tgprompt').value=scene;
     const full=$('#tgtext').checked&&pl?scene+tgBlock(pl):scene+' There must be no words, letters, numbers or logos anywhere in the picture.';
@@ -3167,7 +3169,7 @@ async function tgMake(label,btn){
     $('#tgprompt').value=$('#tgtext').checked&&pl?full:scene;
     setMsg('#tgmsg','Making the image. This takes up to a minute…');
     const r=await api('/api/ai/image',{method:'POST',body:{prompt:full,plainPrompt:plain}});
-    await tgFinish(await tgScale(r.image,1280,720,.92),{prompt:scene,full,plain,label,plan:pl,provider:r.provider});tgGrid();setMsg('#tgmsg','Done. Scroll down to see it.');
+    await tgFinish(await tgScale(r.image,1280,720,.92),{prompt:scene,full,plain,label,plan:pl,provider:r.provider});tgGrid();setMsg('#tgmsg',r.provider==='cloudflare'&&pl?'Done. The free Cloudflare service drew this one and cannot design lettering, so the app added plain words. Gemini images make designed, built-in lettering.':'Done. Scroll down to see it.');
     $('#tggrid').scrollIntoView({behavior:'smooth',block:'start'});
   }catch(err){errBox('#tgmsg',err)}finally{setBtnBusy(btn,false);setBtnBusy($('#tggo'),false)}
 }
