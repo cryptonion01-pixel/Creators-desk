@@ -3146,10 +3146,11 @@ async function tgText(src,text,where,color,sizeKey,fontKey){
   return u;
 }
 async function tgFinish(plain,meta){
-  const pl=meta.plan;let url=plain;
-  // Gemini writes the words itself. Only when the free Cloudflare service made the picture does the app write them.
-  if(meta.provider==='cloudflare'&&pl&&pl.text){try{url=await tgText(plain,pl.text,pl.place,pl.color,pl.size,pl.font)}catch(e){url=plain}}
-  TG.imgs.unshift({id:uid(),url,base:plain,prompt:meta.prompt,full:meta.full,plain:meta.plain,label:meta.label||'',plan:pl||null,provider:meta.provider||''});
+  const pl=meta.plan;let url=plain,note='';
+  // Gemini writes the words itself. When the free Cloudflare service drew the picture, or the person asks for it, the app writes them.
+  if((meta.provider==='cloudflare'||meta.force)&&pl&&pl.text){try{url=await tgText(plain,pl.text,pl.place,pl.color,pl.size,pl.font)}catch(e){url=plain;note='The words could not be added: '+(e&&e.message||'unknown error')}}
+  TG.imgs.unshift({id:uid(),url,base:plain,prompt:meta.prompt,full:meta.full,plain:meta.plain,label:meta.label||'',plan:pl||null,provider:meta.force?'app':(meta.provider||''),note});
+  return note;
 }
 async function tgPlan(scene){
   const r=await api('/api/ai/thumbplan',{method:'POST',body:{prompt:scene,title:$('#tgtitle').value.trim(),about:$('#tgabout').value.trim(),profile:profileAI()}});
@@ -3169,17 +3170,20 @@ async function tgMake(label,btn){
     $('#tgprompt').value=$('#tgtext').checked&&pl?full:scene;
     setMsg('#tgmsg','Making the image. This takes up to a minute…');
     const r=await api('/api/ai/image',{method:'POST',body:{prompt:full,plainPrompt:plain}});
-    await tgFinish(await tgScale(r.image,1280,720,.92),{prompt:scene,full,plain,label,plan:pl,provider:r.provider});tgGrid();setMsg('#tgmsg',r.provider==='cloudflare'&&pl?'Done. The free Cloudflare service drew this one and cannot design lettering, so the app added plain words. Gemini images make designed, built-in lettering.':'Done. Scroll down to see it.');
+    const nt=await tgFinish(await tgScale(r.image,1280,720,.92),{prompt:scene,full,plain,label,plan:pl,provider:r.provider});tgGrid();setMsg('#tgmsg',nt?nt:r.provider==='cloudflare'&&pl?'Done. The free Cloudflare service drew this one and cannot design lettering, so the app added plain words. Gemini images make designed, built-in lettering.':'Done. Scroll down to see it.');
     $('#tggrid').scrollIntoView({behavior:'smooth',block:'start'});
   }catch(err){errBox('#tgmsg',err)}finally{setBtnBusy(btn,false);setBtnBusy($('#tggo'),false)}
 }
 $('#tgtext').addEventListener('change',()=>{const sc=tgScene($('#tgprompt').value);if(!$('#tgtext').checked)$('#tgprompt').value=sc;else if(sc&&TG.plan)$('#tgprompt').value=sc+tgBlock(TG.plan)});
 $('#tggo').addEventListener('click',()=>{const p=tgScene($('#tgprompt').value);if(p.length<20){setMsg('#tgmsg','Describe the image in a sentence or two first.',true);return}tgMake('',null)});
+const tgWho=g=>{const n={gemini:'Gemini',cloudflare:'Cloudflare',app:'Gemini, words added by the app'}[g.provider]||'the image service',w=g.plan&&g.plan.text;
+  return 'Drawn by '+n+'.'+(w?(g.provider==='gemini'?' It was asked to write "'+esc(w)+'" into the picture.':' Words: "'+esc(w)+'".'):' No words were asked for.')};
 function tgGrid(){
   $('#tggrid').innerHTML=TG.imgs.map(g=>`<article class="gimg" data-g="${esc(g.id)}"><img src="${g.url}" alt="Generated thumbnail${g.label?': '+esc(g.label):''}">
     <div class="row"><button type="button" class="btn small" data-ga="score">Score it</button><button type="button" class="btn small ghost" data-ga="again">Another version</button><button type="button" class="btn small ghost" data-ga="dl">Download</button>${tgPut()}</div>
     <div class="row"><input type="text" data-edit placeholder="Change it in words, for example: make the background darker" maxlength="500" aria-label="Change this image"><button type="button" class="btn small" data-ga="edit">Apply</button></div>
-    <div class="gscore"></div><p class="msg" style="margin:6px 0 0"></p></article>`).join('');
+    <p class="lnote" style="margin:6px 0 0">${tgWho(g)}${g.plan&&g.plan.text&&g.provider==='gemini'?' <button type="button" class="btn small ghost" data-ga="addwords">No words showing? Add them</button>':''}</p>
+    <div class="gscore"></div><p class="msg" style="margin:6px 0 0">${esc(g.note||'')}</p></article>`).join('');
   decorate($('#tggrid'));
 }
 $('#tggrid').addEventListener('click',async e=>{
@@ -3189,6 +3193,11 @@ $('#tggrid').addEventListener('click',async e=>{
   if(a==='put'){
     const tv=tgVideo(),id=tv&&tv.id;if(!id){say('Choose one of your videos first.',true);return}
     armClick(b,'Confirm: replace thumbnail on YouTube',async()=>{say('Uploading…');try{await api('/api/my/video/thumbnail',{method:'POST',body:{id,image:g.url}});if(ED.mounted==='thumb'&&vState.cur&&vState.cur.id===id)$('#vth').src=g.url;say('Done. The new thumbnail is live. It can take a minute to show.')}catch(err){say(err.message,true)}});return}
+  if(a==='addwords'){
+    if(!g.plan||!g.plan.text){say('There are no words planned for this picture.',true);return}
+    b.disabled=true;say('Adding the words…');
+    try{await tgFinish(g.base||g.url,{prompt:g.prompt,full:g.full,plain:g.plain,label:(g.label||'image')+' with words added',plan:g.plan,provider:'cloudflare',force:true});tgGrid()}
+    catch(err){say(err.message,true)}finally{b.disabled=false}return}
   b.disabled=true;
   try{
     if(a==='score'){say('Reading the thumbnail…');const r=await api('/api/ai/thumb',{method:'POST',body:{image:await tgSmall(g.url),title:$('#tgtitle').value.trim(),about:$('#tgabout').value.trim()}});
